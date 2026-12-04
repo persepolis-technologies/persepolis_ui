@@ -3,13 +3,7 @@
 import { Box, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { minerKey, resolveAddress, type Miner } from "@/lib/canister";
-import {
-  downsample,
-  formatAgo,
-  formatDifficulty,
-  formatRate,
-  sumHistories,
-} from "@/lib/hashrate";
+import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 export function AddressBoard({ address }: { address: string }) {
@@ -23,10 +17,7 @@ export function AddressBoard({ address }: { address: string }) {
     0n,
   );
   const series = historyReady
-    ? downsample(
-        sumHistories(owned.map((miner) => histories.get(minerKey(miner)) ?? [])),
-        240,
-      )
+    ? sumHistories(owned.map((miner) => histories.get(minerKey(miner)) ?? []))
     : [];
 
   return (
@@ -62,11 +53,7 @@ export function AddressBoard({ address }: { address: string }) {
       ) : null}
       {owned.length > 0 ? (
         <Box mt="8">
-          <HashrateChart
-            points={series}
-            label="Last 24 hours"
-            loading={!historyReady}
-          />
+          <HashrateChart points={series} loading={!historyReady} />
           <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
             <Box as="thead">
               <Box as="tr" color="fg.muted" textAlign="left">

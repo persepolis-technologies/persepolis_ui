@@ -12,7 +12,7 @@ import {
 
 const POLL_MS = 3_000;
 const HISTORY_MS = 60_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function useMiners() {
   const [pool, setPool] = useState<PoolSnapshot | null>(null);
@@ -65,7 +65,7 @@ export function useMiners() {
       if (!current.length || pending) return;
       pending = true;
       try {
-        const series = await fetchHistories(current, Date.now() - DAY_MS);
+        const series = await fetchHistories(current, Date.now() - HISTORY_WINDOW_MS);
         if (!ignore) setHistories(series);
       } catch {
         // The chart keeps the last series. The miner list stays on the fast poll.

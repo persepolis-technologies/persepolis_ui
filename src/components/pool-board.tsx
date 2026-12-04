@@ -4,7 +4,7 @@ import { Box, Flex, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
 import { minerKey, type Miner } from "@/lib/canister";
-import { downsample, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
+import { formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 type AddressRow = {
@@ -36,7 +36,6 @@ export function PoolBoard() {
         <Box mt="4">
           <HashrateChart
             points={series}
-            label="Last 24 hours"
             loading={!historyReady && !(ready && miners.length === 0)}
           />
         </Box>
@@ -117,5 +116,5 @@ function rankAddresses(miners: Miner[]): AddressRow[] {
 
 function poolSeries(miners: Miner[], histories: Map<string, { at: bigint; hashrateHs: bigint }[]>): ChartPoint[] {
   const selected = miners.map((miner) => histories.get(minerKey(miner)) ?? []);
-  return downsample(sumHistories(selected), 240);
+  return sumHistories(selected);
 }

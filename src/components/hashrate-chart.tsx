@@ -1,40 +1,110 @@
-import { Box, Flex, Skeleton, Text, chakra } from "@chakra-ui/react";
-import { chartUnit, formatRate, formatWhen, toChartValue, type ChartPoint } from "@/lib/hashrate";
+"use client";
+
+import { useMemo, useState } from "react";
+import { Box, Button, Flex, Skeleton, Text, chakra } from "@chakra-ui/react";
+import {
+  chartUnit,
+  downsample,
+  formatRate,
+  formatWhen,
+  toChartValue,
+  type ChartPoint,
+  type RateUnit,
+} from "@/lib/hashrate";
 
 const WIDTH = 640;
 const HEIGHT = 220;
 
+const RANGES = [
+  { id: "1d", label: "1 day", ms: 24 * 60 * 60 * 1000 },
+  { id: "1w", label: "1 week", ms: 7 * 24 * 60 * 60 * 1000 },
+  { id: "30d", label: "30 days", ms: 30 * 24 * 60 * 60 * 1000 },
+] as const;
+
+type RangeId = (typeof RANGES)[number]["id"];
+
 export function HashrateChart({
   points,
-  label,
   loading,
 }: {
   points: ChartPoint[];
-  label: string;
   loading?: boolean;
 }) {
-  if (loading) {
-    return (
-      <Flex
-        direction="column"
-        h="56"
-        borderWidth="1px"
-        borderColor="border"
-        bg="white"
-        rounded="lg"
-        p="4"
-      >
-        <Text fontSize="sm" color="fg.muted">
-          {label}
-        </Text>
-        <Skeleton flex="1" mt="4" rounded="md" />
-      </Flex>
+  const [range, setRange] = useState<RangeId>("1d");
+  const [hover, setHover] = useState<number | null>(null);
+  const selected = RANGES.find((item) => item.id === range) ?? RANGES[0];
+  const windowed = useMemo(() => {
+    const since = Date.now() - selected.ms;
+    return downsample(
+      points.filter((point) => point.at >= since),
+      240,
     );
-  }
-  if (points.length === 0) {
-    return <ChartFrame label={label}>No samples in this window.</ChartFrame>;
-  }
+  }, [points, selected.ms]);
 
+  return (
+    <Box borderWidth="1px" borderColor="border" bg="white" rounded="lg" p="4">
+      <Flex mb="3" align="center" justify="space-between" gap="3" wrap="wrap">
+        <Flex role="group" aria-label="Chart window" gap="1">
+          {RANGES.map((item) => {
+            const active = item.id === range;
+            return (
+              <Button
+                key={item.id}
+                type="button"
+                size="xs"
+                rounded="full"
+                variant="ghost"
+                onClick={() => {
+                  setRange(item.id);
+                  setHover(null);
+                }}
+                aria-pressed={active}
+                bg={active ? "fg" : "transparent"}
+                color={active ? "bg" : "fg.muted"}
+                _hover={{ bg: active ? "fg" : "bg" }}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
+        </Flex>
+        <Readout points={windowed} hover={hover} />
+      </Flex>
+      {loading ? (
+        <Skeleton h="40" rounded="md" />
+      ) : windowed.length === 0 ? (
+        <Flex align="center" h="40">
+          <Text fontSize="sm" color="fg.muted">
+            No samples in this window.
+          </Text>
+        </Flex>
+      ) : (
+        <ChartPlot points={windowed} hover={hover} onHover={setHover} />
+      )}
+    </Box>
+  );
+}
+
+function Readout({ points, hover }: { points: ChartPoint[]; hover: number | null }) {
+  const point = hover !== null ? points[hover] : points[points.length - 1];
+  if (!point) return null;
+  return (
+    <Text fontFamily="mono" fontSize="sm">
+      {hover !== null ? `${formatWhen(BigInt(point.at) * 1_000_000n)} · ` : ""}
+      {formatRate(point.hashrateHs)}
+    </Text>
+  );
+}
+
+function ChartPlot({
+  points,
+  hover,
+  onHover,
+}: {
+  points: ChartPoint[];
+  hover: number | null;
+  onHover: (index: number | null) => void;
+}) {
   const maxHs = points.reduce(
     (max, point) => (point.hashrateHs > max ? point.hashrateHs : max),
     0n,
@@ -47,7 +117,7 @@ export function HashrateChart({
   const end = points[points.length - 1].at;
   const span = Math.max(end - start, 1);
 
-  const pad = { top: 16, right: 16, bottom: 32, left: 58 };
+  const pad = { top: 12, right: 12, bottom: 28, left: 92 };
   const innerWidth = WIDTH - pad.left - pad.right;
   const innerHeight = HEIGHT - pad.top - pad.bottom;
   const coords = points.map((point, index) => {
@@ -59,108 +129,103 @@ export function HashrateChart({
   });
   const line = coords.map((point) => `${point.x},${point.y}`).join(" ");
   const area = `${pad.left + (points.length === 1 ? innerWidth / 2 : 0)},${pad.top + innerHeight} ${line} ${coords[coords.length - 1].x},${pad.top + innerHeight}`;
-  const latest = points[points.length - 1];
+  const active = hover !== null ? coords[hover] : null;
+
+  function nearest(event: React.PointerEvent<SVGSVGElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * WIDTH;
+    let index = 0;
+    let distance = Infinity;
+    coords.forEach((point, candidate) => {
+      const next = Math.abs(point.x - x);
+      if (next < distance) {
+        distance = next;
+        index = candidate;
+      }
+    });
+    onHover(index);
+  }
 
   return (
-    <Box as="figure" borderWidth="1px" borderColor="border" bg="white" rounded="lg" p="4">
-      <Flex as="figcaption" mb="3" align="baseline" justify="space-between" gap="4">
-        <Text fontSize="sm" color="fg.muted">
-          {label}
-        </Text>
-        <Text fontFamily="mono" fontSize="sm">
-          {formatRate(latest.hashrateHs)}
-        </Text>
-      </Flex>
-      <chakra.svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label={`${label}. Latest ${formatRate(latest.hashrateHs)}.`}
-        w="full"
-        h="auto"
-        display="block"
-      >
-        {[0, 0.5, 1].map((step) => {
-          const y = pad.top + (1 - step) * innerHeight;
-          const value = yMax * step;
-          return (
-            <g key={step}>
-              <line
-                x1={pad.left}
-                x2={WIDTH - pad.right}
-                y1={y}
-                y2={y}
-                stroke="currentColor"
-                strokeOpacity="0.12"
-              />
-              <text
-                x={pad.left - 8}
-                y={y + 4}
-                textAnchor="end"
-                fill="currentColor"
-                opacity="0.55"
-                fontSize="11"
-              >
-                {value.toFixed(value >= 100 ? 0 : 2)}
-              </text>
-            </g>
-          );
-        })}
-        <text x={pad.left} y={14} fill="currentColor" opacity="0.55" fontSize="11">
-          {unit}
-        </text>
-        <chakra.g color="accent">
-          <polygon points={area} fill="currentColor" opacity="0.16" />
-          <polyline
-            points={line}
-            fill="none"
+    <chakra.svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      role="img"
+      aria-label={`Hashrate from ${formatWhen(BigInt(start) * 1_000_000n)} to ${formatWhen(BigInt(end) * 1_000_000n)}.`}
+      w="full"
+      h="auto"
+      display="block"
+      onPointerMove={nearest}
+      onPointerLeave={() => onHover(null)}
+      css={{ touchAction: "none" }}
+    >
+      {[0, 0.5, 1].map((step) => {
+        const y = pad.top + (1 - step) * innerHeight;
+        const value = yMax * step;
+        return (
+          <g key={step}>
+            <line
+              x1={pad.left}
+              x2={WIDTH - pad.right}
+              y1={y}
+              y2={y}
+              stroke="currentColor"
+              strokeOpacity="0.12"
+            />
+            <text
+              x={pad.left - 8}
+              y={y + 3}
+              textAnchor="end"
+              fill="currentColor"
+              opacity="0.55"
+              fontSize="9"
+            >
+              {formatAxis(value, unit)}
+            </text>
+          </g>
+        );
+      })}
+      <chakra.g color="accent">
+        <polygon points={area} fill="currentColor" opacity="0.16" />
+        <polyline
+          points={line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </chakra.g>
+      {active ? (
+        <g>
+          <line
+            x1={active.x}
+            x2={active.x}
+            y1={pad.top}
+            y2={pad.top + innerHeight}
             stroke="currentColor"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
+            strokeOpacity="0.35"
           />
-        </chakra.g>
-        <text x={pad.left} y={HEIGHT - 8} fill="currentColor" opacity="0.55" fontSize="11">
-          {formatWhen(BigInt(start) * 1_000_000n)}
-        </text>
-        <text
-          x={WIDTH - pad.right}
-          y={HEIGHT - 8}
-          textAnchor="end"
-          fill="currentColor"
-          opacity="0.55"
-          fontSize="11"
-        >
-          {formatWhen(BigInt(end) * 1_000_000n)}
-        </text>
-      </chakra.svg>
-    </Box>
+          <circle cx={active.x} cy={active.y} r="4" fill="#9a4e24" />
+        </g>
+      ) : null}
+      <text x={pad.left} y={HEIGHT - 8} fill="currentColor" opacity="0.55" fontSize="9">
+        {formatWhen(BigInt(start) * 1_000_000n)}
+      </text>
+      <text
+        x={WIDTH - pad.right}
+        y={HEIGHT - 8}
+        textAnchor="end"
+        fill="currentColor"
+        opacity="0.55"
+        fontSize="9"
+      >
+        {formatWhen(BigInt(end) * 1_000_000n)}
+      </text>
+    </chakra.svg>
   );
 }
 
-function ChartFrame({
-  label,
-  children,
-}: {
-  label: string;
-  children: string;
-}) {
-  return (
-    <Flex
-      direction="column"
-      justify="space-between"
-      h="56"
-      borderWidth="1px"
-      borderColor="border"
-      bg="white"
-      rounded="lg"
-      p="4"
-    >
-      <Text fontSize="sm" color="fg.muted">
-        {label}
-      </Text>
-      <Text fontSize="sm" color="fg.muted">
-        {children}
-      </Text>
-    </Flex>
-  );
+function formatAxis(value: number, unit: RateUnit): string {
+  const digits = value >= 100 ? 0 : 2;
+  return `${value.toFixed(digits)} ${unit}`;
 }

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { Box, Flex, IconButton, Input, VisuallyHidden } from "@chakra-ui/react";
+import { Box, Flex, Input, Spinner, VisuallyHidden, chakra } from "@chakra-ui/react";
 
 export function SearchForm({ initial = "" }: { initial?: string }) {
   const router = useRouter();
@@ -19,7 +19,19 @@ export function SearchForm({ initial = "" }: { initial?: string }) {
   }
 
   return (
-    <Flex as="form" onSubmit={onSubmit} gap="3" mt="6">
+    <Flex
+      as="form"
+      onSubmit={onSubmit}
+      mt="6"
+      h="12"
+      align="stretch"
+      overflow="hidden"
+      borderWidth="1px"
+      borderColor="border"
+      bg="white"
+      rounded="lg"
+      _focusWithin={{ borderColor: "accent" }}
+    >
       <VisuallyHidden>
         <label htmlFor="btc-address">Bitcoin address</label>
       </VisuallyHidden>
@@ -33,29 +45,31 @@ export function SearchForm({ initial = "" }: { initial?: string }) {
         spellCheck={false}
         flex="1"
         minW="0"
-        h="12"
-        rounded="lg"
-        borderColor="border"
-        bg="white"
+        h="full"
+        borderWidth="0"
+        bg="transparent"
         px="4"
         fontFamily="mono"
         fontSize="sm"
-        _focus={{ borderColor: "accent", outline: "none" }}
+        rounded="none"
+        _focus={{ outline: "none", boxShadow: "none" }}
       />
-      <IconButton
+      <chakra.button
         type="submit"
         aria-label="Search"
-        loading={pending}
+        disabled={pending}
         flexShrink="0"
-        h="12"
-        minW="12"
-        rounded="lg"
+        w="12"
+        h="full"
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
         bg="fg"
         color="bg"
-        _hover={{ bg: "fg", opacity: 0.9 }}
+        _hover={{ opacity: 0.9 }}
       >
-        <SearchIcon />
-      </IconButton>
+        {pending ? <Spinner size="sm" color="bg" /> : <SearchIcon />}
+      </chakra.button>
     </Flex>
   );
 }

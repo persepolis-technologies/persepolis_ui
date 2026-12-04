@@ -34,7 +34,22 @@ export function formatCount(value: bigint): string {
   return value.toLocaleString();
 }
 
+const DIFFICULTY_UNITS = [
+  { scale: 1_000_000_000_000_000n, suffix: "P" },
+  { scale: 1_000_000_000_000n, suffix: "T" },
+  { scale: 1_000_000_000n, suffix: "G" },
+  { scale: 1_000_000n, suffix: "M" },
+  { scale: 1_000n, suffix: "K" },
+] as const;
+
 export function formatDifficulty(value: bigint): string {
+  for (const unit of DIFFICULTY_UNITS) {
+    if (value < unit.scale) continue;
+    const hundredths = (value * 100n) / unit.scale;
+    const whole = hundredths / 100n;
+    const fraction = (hundredths % 100n).toString().padStart(2, "0");
+    return `${whole.toLocaleString()}.${fraction}${unit.suffix}`;
+  }
   return value.toLocaleString();
 }
 
