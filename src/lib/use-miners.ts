@@ -6,6 +6,7 @@ import {
   fetchPool,
   minerKey,
   type HashratePoint,
+  type FoundBlock,
   type Miner,
   type PoolSnapshot,
 } from "@/lib/canister";
@@ -17,6 +18,7 @@ const HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export function useMiners() {
   const [pool, setPool] = useState<PoolSnapshot | null>(null);
   const [miners, setMiners] = useState<Miner[]>([]);
+  const [blocks, setBlocks] = useState<FoundBlock[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [histories, setHistories] = useState<Map<string, HashratePoint[]>>(new Map());
@@ -36,6 +38,7 @@ export function useMiners() {
         if (ignore) return;
         setPool(snapshot.pool);
         setMiners(snapshot.miners);
+        setBlocks(snapshot.blocks);
         setError(null);
       } catch {
         if (ignore) return;
@@ -83,5 +86,5 @@ export function useMiners() {
     };
   }, [minerIds]);
 
-  return { pool, miners, error, ready, histories, historyReady };
+  return { pool, miners, blocks, error, ready, histories, historyReady };
 }

@@ -41,6 +41,14 @@ export type AddressSnapshot = {
   asOf: bigint;
 };
 
+export type FoundBlock = {
+  height: bigint;
+  btcAddress: string;
+  name: string;
+  sessionId: string | null;
+  foundAt: bigint;
+};
+
 export type HashratePoint = {
   at: bigint;
   hashrateHs: bigint;
@@ -78,6 +86,14 @@ type RawAddress = {
   asOf: bigint;
 };
 
+type RawBlock = {
+  height: bigint;
+  btcAddress: string;
+  name: string;
+  sessionId: Opt<string>;
+  foundAt: bigint;
+};
+
 type RawPoint = {
   at: bigint;
   hashrateHs: bigint;
@@ -86,6 +102,7 @@ type RawPoint = {
 type PersepolisQueries = {
   poolStats: () => Promise<RawPool>;
   getMiners: () => Promise<RawMiner[]>;
+  getBlocks: () => Promise<RawBlock[]>;
   addressStats: (btcAddress: string) => Promise<RawAddress>;
   hashrateHistory: (
     btcAddress: string,
@@ -133,14 +150,26 @@ function toMiner(miner: RawMiner): Miner {
   };
 }
 
+function toBlock(block: RawBlock): FoundBlock {
+  return {
+    height: block.height,
+    btcAddress: block.btcAddress,
+    name: block.name,
+    sessionId: text(block.sessionId),
+    foundAt: block.foundAt,
+  };
+}
+
 export async function fetchPool(): Promise<{
   pool: PoolSnapshot;
   miners: Miner[];
+  blocks: FoundBlock[];
 }> {
   const queries = getActor();
-  const [pool, miners] = await Promise.all([
+  const [pool, miners, blocks] = await Promise.all([
     queries.poolStats(),
     queries.getMiners(),
+    queries.getBlocks().catch(() => [] as RawBlock[]),
   ]);
   return {
     pool,
@@ -151,6 +180,9 @@ export async function fetchPool(): Promise<{
           ? a.name.localeCompare(b.name)
           : a.btcAddress.localeCompare(b.btcAddress),
       ),
+    blocks: blocks
+      .map(toBlock)
+      .sort((a, b) => (a.height === b.height ? 0 : a.height > b.height ? -1 : 1)),
   };
 }
 

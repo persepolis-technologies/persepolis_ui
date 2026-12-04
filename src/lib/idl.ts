@@ -21,6 +21,13 @@ export const idlFactory = ({ IDL }: { IDL: Record<string, any> }) => {
     lastSeen: IDL.Int,
     paused: IDL.Bool,
   });
+  const BlockView = IDL.Record({
+    btcAddress: IDL.Text,
+    foundAt: IDL.Int,
+    height: IDL.Nat,
+    name: IDL.Text,
+    sessionId: IDL.Opt(IDL.Text),
+  });
   const HashratePoint = IDL.Record({
     at: IDL.Int,
     hashrateHs: IDL.Nat,
@@ -36,6 +43,7 @@ export const idlFactory = ({ IDL }: { IDL: Record<string, any> }) => {
 
   return IDL.Service({
     addressStats: IDL.Func([IDL.Text], [AddressStats], ["query"]),
+    getBlocks: IDL.Func([], [IDL.Vec(BlockView)], ["query"]),
     getMiners: IDL.Func([], [IDL.Vec(MinerView)], ["query"]),
     hashrateHistory: IDL.Func(
       [IDL.Text, IDL.Text, IDL.Opt(IDL.Int)],

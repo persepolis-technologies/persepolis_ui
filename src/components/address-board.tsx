@@ -1,15 +1,17 @@
 "use client";
 
 import { Box, Grid, Skeleton, Text } from "@chakra-ui/react";
+import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { minerKey, resolveAddress, type Miner } from "@/lib/canister";
 import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 export function AddressBoard({ address }: { address: string }) {
-  const { miners, error, ready, histories, historyReady } = useMiners();
+  const { miners, blocks, error, ready, histories, historyReady } = useMiners();
   const resolved = resolveAddress(address, miners);
   const owned = miners.filter((miner) => miner.btcAddress === resolved);
+  const found = blocks.filter((block) => sameAddress(block.btcAddress, resolved));
   const live = owned.filter((miner) => miner.active && !miner.paused);
   const hashrate = live.reduce((sum, miner) => sum + miner.hashrateHs, 0n);
   const best = owned.reduce(
@@ -25,13 +27,20 @@ export function AddressBoard({ address }: { address: string }) {
       <Text fontFamily="mono" fontSize="sm" wordBreak="break-all">
         {resolved}
       </Text>
-      <Grid templateColumns={{ base: "1fr", sm: "repeat(3, 1fr)" }} gap="6" mt="6">
+      <BlocksPanel blocks={found} />
+      <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="6" mt="6">
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
         <Stat label="Miners" value={String(owned.length)} loading={!ready} />
         <Stat
           label="Best difficulty"
           value={owned.length ? formatDifficulty(best) : "—"}
           loading={!ready}
+        />
+        <Stat
+          label="Blocks"
+          value={String(found.length)}
+          loading={!ready}
+          accent={found.length > 0}
         />
       </Grid>
       {error ? (
@@ -92,6 +101,11 @@ export function AddressBoard({ address }: { address: string }) {
   );
 }
 
+function sameAddress(stored: string, asked: string): boolean {
+  if (stored === asked) return true;
+  return asked.toLowerCase().startsWith("bc1") && stored === asked.toLowerCase();
+}
+
 function MinerRow({ miner }: { miner: Miner }) {
   const quiet = miner.paused || !miner.active;
   return (
@@ -117,7 +131,17 @@ function MinerRow({ miner }: { miner: Miner }) {
   );
 }
 
-function Stat({ label, value, loading }: { label: string; value: string; loading?: boolean }) {
+function Stat({
+  label,
+  value,
+  loading,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  loading?: boolean;
+  accent?: boolean;
+}) {
   return (
     <Box borderTopWidth="1px" borderColor="border" pt="3">
       <Text fontSize="sm" color="fg.muted">
@@ -126,7 +150,7 @@ function Stat({ label, value, loading }: { label: string; value: string; loading
       {loading ? (
         <Skeleton mt="2" h="8" w="24" rounded="md" />
       ) : (
-        <Text mt="2" fontFamily="mono" fontSize="2xl">
+        <Text mt="2" fontFamily="mono" fontSize="2xl" color={accent ? "accent" : undefined}>
           {value}
         </Text>
       )}
