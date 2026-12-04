@@ -1,21 +1,42 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import NextLink from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Box, Flex, Input, Spinner, VisuallyHidden, chakra } from "@chakra-ui/react";
+
+function addressPath(address: string): string {
+  return `/address/${encodeURIComponent(address)}`;
+}
+
+function isCurrentAddress(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  try {
+    return decodeURIComponent(pathname) === decodeURIComponent(href);
+  } catch {
+    return false;
+  }
+}
 
 export function SearchForm({ initial = "" }: { initial?: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState(initial);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    setPending(false);
+  }, [pathname]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     const address = query.trim();
     if (!address || pending) return;
+    const href = addressPath(address);
+    // Already on this address. push is a no-op, so the spinner would never clear.
+    if (isCurrentAddress(pathname, href)) return;
     setPending(true);
-    router.push(`/address/${encodeURIComponent(address)}`);
+    router.push(href);
   }
 
   return (
@@ -86,7 +107,7 @@ function SearchIcon() {
 }
 
 export function addressHref(btcAddress: string): string {
-  return `/address/${encodeURIComponent(btcAddress)}`;
+  return addressPath(btcAddress);
 }
 
 export function AddressLink({ address }: { address: string }) {
