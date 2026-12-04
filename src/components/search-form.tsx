@@ -66,7 +66,9 @@ export function SearchForm({ initial = "" }: { initial?: string }) {
         justifyContent="center"
         bg="fg"
         color="bg"
+        cursor="pointer"
         _hover={{ opacity: 0.9 }}
+        _disabled={{ cursor: "default", opacity: 0.7 }}
       >
         {pending ? <Spinner size="sm" color="bg" /> : <SearchIcon />}
       </chakra.button>

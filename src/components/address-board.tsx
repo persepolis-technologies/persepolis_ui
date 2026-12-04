@@ -53,7 +53,7 @@ export function AddressBoard({ address }: { address: string }) {
       ) : null}
       {owned.length > 0 ? (
         <Box mt="8">
-          <HashrateChart points={series} loading={!historyReady} />
+          <HashrateChart points={series} loading={!historyReady} compact />
           <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
             <Box as="thead">
               <Box as="tr" color="fg.muted" textAlign="left">

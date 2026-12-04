@@ -62,6 +62,14 @@ export function formatWhen(ns: bigint): string {
   }).format(Number(ns / 1_000_000n));
 }
 
+export function formatClock(ms: number): string {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(ms);
+}
+
 export function formatAgo(ns: bigint): string {
   const minutes = Math.round((Date.now() - Number(ns / 1_000_000n)) / 60_000);
   if (minutes < 1) return "just now";

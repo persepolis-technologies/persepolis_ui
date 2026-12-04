@@ -5,6 +5,7 @@ import { Box, Button, Flex, Skeleton, Text, chakra } from "@chakra-ui/react";
 import {
   chartUnit,
   downsample,
+  formatClock,
   formatRate,
   formatWhen,
   toChartValue,
@@ -26,9 +27,11 @@ type RangeId = (typeof RANGES)[number]["id"];
 export function HashrateChart({
   points,
   loading,
+  compact = false,
 }: {
   points: ChartPoint[];
   loading?: boolean;
+  compact?: boolean;
 }) {
   const [range, setRange] = useState<RangeId>("1d");
   const [hover, setHover] = useState<number | null>(null);
@@ -79,7 +82,7 @@ export function HashrateChart({
           </Text>
         </Flex>
       ) : (
-        <ChartPlot points={windowed} hover={hover} onHover={setHover} />
+        <ChartPlot points={windowed} hover={hover} onHover={setHover} compact={compact} />
       )}
     </Box>
   );
@@ -100,10 +103,12 @@ function ChartPlot({
   points,
   hover,
   onHover,
+  compact,
 }: {
   points: ChartPoint[];
   hover: number | null;
   onHover: (index: number | null) => void;
+  compact: boolean;
 }) {
   const maxHs = points.reduce(
     (max, point) => (point.hashrateHs > max ? point.hashrateHs : max),
@@ -117,7 +122,8 @@ function ChartPlot({
   const end = points[points.length - 1].at;
   const span = Math.max(end - start, 1);
 
-  const pad = { top: 12, right: 12, bottom: 28, left: 92 };
+  const axisSize = compact ? 7 : 9;
+  const pad = { top: 12, right: compact ? 8 : 12, bottom: compact ? 22 : 28, left: compact ? 78 : 92 };
   const innerWidth = WIDTH - pad.left - pad.right;
   const innerHeight = HEIGHT - pad.top - pad.bottom;
   const coords = points.map((point, index) => {
@@ -177,7 +183,7 @@ function ChartPlot({
               textAnchor="end"
               fill="currentColor"
               opacity="0.55"
-              fontSize="9"
+              fontSize={axisSize}
             >
               {formatAxis(value, unit)}
             </text>
@@ -208,18 +214,18 @@ function ChartPlot({
           <circle cx={active.x} cy={active.y} r="4" fill="#9a4e24" />
         </g>
       ) : null}
-      <text x={pad.left} y={HEIGHT - 8} fill="currentColor" opacity="0.55" fontSize="9">
-        {formatWhen(BigInt(start) * 1_000_000n)}
+      <text x={pad.left} y={HEIGHT - 6} fill="currentColor" opacity="0.55" fontSize={axisSize}>
+        {compact ? formatClock(start) : formatWhen(BigInt(start) * 1_000_000n)}
       </text>
       <text
         x={WIDTH - pad.right}
-        y={HEIGHT - 8}
+        y={HEIGHT - 6}
         textAnchor="end"
         fill="currentColor"
         opacity="0.55"
-        fontSize="9"
+        fontSize={axisSize}
       >
-        {formatWhen(BigInt(end) * 1_000_000n)}
+        {compact ? formatClock(end) : formatWhen(BigInt(end) * 1_000_000n)}
       </text>
     </chakra.svg>
   );
