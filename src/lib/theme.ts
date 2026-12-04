@@ -12,38 +12,41 @@ const config = defineConfig({
       bg: "bg",
       color: "fg",
       fontFamily: "body",
+      _before: {
+        content: '""',
+        display: "block",
+        height: "6px",
+        bg: "accent",
+      },
+    },
+    "a:focus-visible, button:focus-visible, input:focus-visible": {
+      outline: "2px solid",
+      outlineColor: "accent",
+      outlineOffset: "2px",
     },
   },
   theme: {
     tokens: {
       fonts: {
-        heading: { value: "var(--font-geist-sans), sans-serif" },
-        body: { value: "var(--font-geist-sans), sans-serif" },
-        mono: { value: "var(--font-geist-mono), ui-monospace, monospace" },
-      },
-      colors: {
-        gold: {
-          500: { value: "#f5c16c" },
-        },
+        heading: { value: 'Georgia, "Iowan Old Style", serif' },
+        body: { value: '"Avenir Next", "Segoe UI", sans-serif' },
+        mono: { value: "ui-monospace, SFMono-Regular, Menlo, monospace" },
       },
     },
     semanticTokens: {
       colors: {
         bg: {
-          DEFAULT: { value: { _light: "#0a0a0a", _dark: "#0a0a0a" } },
-          panel: { value: { _light: "#141414", _dark: "#141414" } },
+          DEFAULT: { value: { _light: "#f3efe6", _dark: "#f3efe6" } },
         },
         fg: {
-          DEFAULT: { value: { _light: "#ededed", _dark: "#ededed" } },
-          muted: { value: { _light: "#a1a1aa", _dark: "#a1a1aa" } },
+          DEFAULT: { value: { _light: "#221c16", _dark: "#221c16" } },
+          muted: { value: { _light: "#6f655b", _dark: "#6f655b" } },
         },
         border: {
-          DEFAULT: {
-            value: {
-              _light: "rgba(255, 255, 255, 0.08)",
-              _dark: "rgba(255, 255, 255, 0.08)",
-            },
-          },
+          DEFAULT: { value: { _light: "#ddd4c6", _dark: "#ddd4c6" } },
+        },
+        accent: {
+          DEFAULT: { value: { _light: "#9a4e24", _dark: "#9a4e24" } },
         },
       },
     },

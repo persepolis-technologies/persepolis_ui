@@ -3,6 +3,13 @@ import { idlFactory } from "@/lib/idl";
 
 export const CANISTER_ID = "ruzk3-viaaa-aaaae-qku6a-cai";
 const IC_HOST = "https://icp-api.io";
+const QUERY_TIMEOUT_MS = 8_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), QUERY_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
 
 export type Miner = {
   btcAddress: string;
@@ -87,18 +94,25 @@ type PersepolisQueries = {
   ) => Promise<Opt<RawPoint[]>>;
 };
 
-let actorPromise: Promise<PersepolisQueries> | null = null;
+let actor: PersepolisQueries | null = null;
 
-function getActor() {
-  if (!actorPromise) {
-    actorPromise = HttpAgent.create({ host: IC_HOST }).then((agent) =>
-      Actor.createActor(idlFactory, {
-        agent,
-        canisterId: CANISTER_ID,
-      }),
-    );
+function getActor(): PersepolisQueries {
+  if (!actor) {
+    // Query signatures need a second round trip for subnet keys and retry on
+    // clock skew. These reads are public hashrate figures, so one direct query
+    // is the call that should finish in about a second.
+    const agent = HttpAgent.createSync({
+      host: IC_HOST,
+      verifyQuerySignatures: false,
+      retryTimes: 0,
+      fetch: fetchWithTimeout,
+    });
+    actor = Actor.createActor(idlFactory, {
+      agent,
+      canisterId: CANISTER_ID,
+    }) as PersepolisQueries;
   }
-  return actorPromise;
+  return actor;
 }
 
 function text(value: Opt<string>): string | null {
@@ -123,10 +137,10 @@ export async function fetchPool(): Promise<{
   pool: PoolSnapshot;
   miners: Miner[];
 }> {
-  const actor = await getActor();
+  const queries = getActor();
   const [pool, miners] = await Promise.all([
-    actor.poolStats(),
-    actor.getMiners(),
+    queries.poolStats(),
+    queries.getMiners(),
   ]);
   return {
     pool,
@@ -141,15 +155,14 @@ export async function fetchPool(): Promise<{
 }
 
 export async function fetchAddress(btcAddress: string): Promise<AddressSnapshot> {
-  const actor = await getActor();
-  return actor.addressStats(btcAddress);
+  return getActor().addressStats(btcAddress);
 }
 
 export async function fetchHistories(
   miners: Pick<Miner, "btcAddress" | "name">[],
   sinceMs: number,
 ): Promise<Map<string, HashratePoint[]>> {
-  const actor = await getActor();
+  const queries = getActor();
   const since = BigInt(sinceMs) * 1_000_000n;
   const histories = new Map<string, HashratePoint[]>();
   const queue = miners.map((miner) => ({ miner }));
@@ -160,14 +173,16 @@ export async function fetchHistories(
       const index = cursor;
       cursor += 1;
       const { miner } = queue[index];
-      const result = await actor.hashrateHistory(miner.btcAddress, miner.name, [
-        since,
-      ]);
-      histories.set(minerKey(miner), result[0] ?? []);
+      try {
+        const result = await queries.hashrateHistory(miner.btcAddress, miner.name, [since]);
+        histories.set(minerKey(miner), result[0] ?? []);
+      } catch {
+        histories.set(minerKey(miner), []);
+      }
     }
   }
 
-  const workers = Math.min(8, queue.length);
+  const workers = Math.min(4, queue.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
   return histories;
 }

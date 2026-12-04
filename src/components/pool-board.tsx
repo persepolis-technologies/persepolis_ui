@@ -1,0 +1,115 @@
+"use client";
+
+import { Box, Flex, Grid, Text } from "@chakra-ui/react";
+import { HashrateChart } from "@/components/hashrate-chart";
+import { AddressLink } from "@/components/search-form";
+import { minerKey, type Miner } from "@/lib/canister";
+import { downsample, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
+import { useMiners } from "@/lib/use-miners";
+
+type AddressRow = {
+  btcAddress: string;
+  minerCount: number;
+  hashrateHs: bigint;
+};
+
+export function PoolBoard() {
+  const { pool, miners, error, ready, histories, historyReady } = useMiners();
+  const rows = rankAddresses(miners);
+  const series = historyReady ? poolSeries(miners, histories) : [];
+
+  return (
+    <Grid templateColumns={{ base: "1fr", lg: "1.15fr 0.85fr" }} gap="10" mt="10" alignItems="start">
+      <Box>
+        <Flex align="baseline" justify="space-between" gap="4">
+          <Text fontSize="sm" color="fg.muted">
+            Pool
+          </Text>
+          <Text fontFamily="mono" fontSize="2xl">
+            {pool ? formatRate(pool.totalHashrateHs) : ready ? "—" : "…"}
+          </Text>
+        </Flex>
+        <Box mt="4">
+          <HashrateChart
+            points={series}
+            label="Last 24 hours"
+            loading={!historyReady && !(ready && miners.length === 0)}
+          />
+        </Box>
+      </Box>
+      <Box>
+        {error ? (
+          <Text fontSize="sm" color="accent" role="alert">
+            {error}
+          </Text>
+        ) : null}
+        <Box as="table" w="full" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+          <Box as="thead">
+            <Box as="tr" color="fg.muted" textAlign="left">
+              <Box as="th" fontWeight="normal" py="2" pr="4">
+                Address
+              </Box>
+              <Box as="th" fontWeight="normal" py="2" pr="4" whiteSpace="nowrap">
+                Miners
+              </Box>
+              <Box as="th" fontWeight="normal" py="2" textAlign="right" whiteSpace="nowrap">
+                Hashrate
+              </Box>
+            </Box>
+          </Box>
+          <Box as="tbody">
+            {rows.map((row) => (
+              <Box as="tr" key={row.btcAddress} borderTopWidth="1px" borderColor="border">
+                <Box as="td" py="3" pr="4">
+                  <AddressLink address={row.btcAddress} />
+                </Box>
+                <Box as="td" py="3" pr="4" color="fg.muted" whiteSpace="nowrap">
+                  {row.minerCount}
+                </Box>
+                <Box as="td" py="3" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
+                  {row.hashrateHs > 0n ? formatRate(row.hashrateHs) : "—"}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+        {ready && rows.length === 0 ? (
+          <Text mt="4" fontSize="sm" color="fg.muted">
+            No miners yet.
+          </Text>
+        ) : null}
+        {!ready && rows.length === 0 ? (
+          <Text mt="4" fontSize="sm" color="fg.muted">
+            Loading miners…
+          </Text>
+        ) : null}
+      </Box>
+    </Grid>
+  );
+}
+
+function rankAddresses(miners: Miner[]): AddressRow[] {
+  const rows = new Map<string, AddressRow>();
+  for (const miner of miners) {
+    const row = rows.get(miner.btcAddress) ?? {
+      btcAddress: miner.btcAddress,
+      minerCount: 0,
+      hashrateHs: 0n,
+    };
+    row.minerCount += 1;
+    if (miner.active && !miner.paused) row.hashrateHs += miner.hashrateHs;
+    rows.set(miner.btcAddress, row);
+  }
+  return [...rows.values()].sort((a, b) =>
+    a.hashrateHs === b.hashrateHs
+      ? a.btcAddress.localeCompare(b.btcAddress)
+      : a.hashrateHs > b.hashrateHs
+        ? -1
+        : 1,
+  );
+}
+
+function poolSeries(miners: Miner[], histories: Map<string, { at: bigint; hashrateHs: bigint }[]>): ChartPoint[] {
+  const selected = miners.map((miner) => histories.get(minerKey(miner)) ?? []);
+  return downsample(sumHistories(selected), 240);
+}

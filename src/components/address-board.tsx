@@ -1,0 +1,133 @@
+"use client";
+
+import { Box, Grid, Text } from "@chakra-ui/react";
+import { HashrateChart } from "@/components/hashrate-chart";
+import { minerKey, resolveAddress, type Miner } from "@/lib/canister";
+import {
+  downsample,
+  formatAgo,
+  formatDifficulty,
+  formatRate,
+  sumHistories,
+} from "@/lib/hashrate";
+import { useMiners } from "@/lib/use-miners";
+
+export function AddressBoard({ address }: { address: string }) {
+  const { miners, error, ready, histories, historyReady } = useMiners();
+  const resolved = resolveAddress(address, miners);
+  const owned = miners.filter((miner) => miner.btcAddress === resolved);
+  const live = owned.filter((miner) => miner.active && !miner.paused);
+  const hashrate = live.reduce((sum, miner) => sum + miner.hashrateHs, 0n);
+  const best = owned.reduce(
+    (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
+    0n,
+  );
+  const series = historyReady
+    ? downsample(
+        sumHistories(owned.map((miner) => histories.get(minerKey(miner)) ?? [])),
+        240,
+      )
+    : [];
+
+  return (
+    <Box mt="8">
+      <Text fontFamily="mono" fontSize="sm" wordBreak="break-all">
+        {resolved}
+      </Text>
+      <Grid templateColumns={{ base: "1fr", sm: "repeat(3, 1fr)" }} gap="6" mt="6">
+        <Stat label="Hashrate" value={ready ? formatRate(hashrate) : "…"} />
+        <Stat label="Miners" value={ready ? String(owned.length) : "…"} />
+        <Stat label="Best difficulty" value={ready && owned.length ? formatDifficulty(best) : ready ? "—" : "…"} />
+      </Grid>
+      {error ? (
+        <Text mt="6" fontSize="sm" color="accent" role="alert">
+          {error}
+        </Text>
+      ) : null}
+      {ready && owned.length === 0 ? (
+        <Text mt="6" fontSize="sm" color="fg.muted">
+          No miners for this address.
+        </Text>
+      ) : null}
+      {owned.length > 0 ? (
+        <Box mt="8">
+          <HashrateChart
+            points={series}
+            label="Last 24 hours"
+            loading={!historyReady}
+          />
+          <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+            <Box as="thead">
+              <Box as="tr" color="fg.muted" textAlign="left">
+                <Box as="th" fontWeight="normal" py="2" pr="4">
+                  Miner
+                </Box>
+                <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
+                  Hashrate
+                </Box>
+                <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
+                  Best difficulty
+                </Box>
+                <Box as="th" fontWeight="normal" py="2" textAlign="right">
+                  Seen
+                </Box>
+              </Box>
+            </Box>
+            <Box as="tbody">
+              {owned
+                .slice()
+                .sort((a, b) =>
+                  a.hashrateHs === b.hashrateHs
+                    ? a.name.localeCompare(b.name)
+                    : a.hashrateHs > b.hashrateHs
+                      ? -1
+                      : 1,
+                )
+                .map((miner) => (
+                  <MinerRow key={minerKey(miner)} miner={miner} />
+                ))}
+            </Box>
+          </Box>
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
+function MinerRow({ miner }: { miner: Miner }) {
+  const quiet = miner.paused || !miner.active;
+  return (
+    <Box as="tr" borderTopWidth="1px" borderColor="border">
+      <Box as="td" py="3" pr="4">
+        {miner.name}
+        {quiet ? (
+          <Text as="span" ml="2" color="fg.muted">
+            {miner.paused ? "Paused" : "Quiet"}
+          </Text>
+        ) : null}
+      </Box>
+      <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono">
+        {quiet ? "—" : formatRate(miner.hashrateHs)}
+      </Box>
+      <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono" color="fg.muted">
+        {formatDifficulty(miner.bestDifficulty)}
+      </Box>
+      <Box as="td" py="3" textAlign="right" color="fg.muted">
+        {formatAgo(miner.lastSeen)}
+      </Box>
+    </Box>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <Box borderTopWidth="1px" borderColor="border" pt="3">
+      <Text fontSize="sm" color="fg.muted">
+        {label}
+      </Text>
+      <Text mt="2" fontFamily="mono" fontSize="2xl">
+        {value}
+      </Text>
+    </Box>
+  );
+}

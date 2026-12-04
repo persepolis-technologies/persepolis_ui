@@ -1,41 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Provider } from "@/components/provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description = "See your Public Pool miners from anywhere.";
 
 export const metadata: Metadata = {
   title: "Persepolis",
-  description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+  description,
   openGraph: {
     title: "Persepolis",
-    description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+    description,
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Persepolis",
-    description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+    description,
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en">
       <body>
         <Provider>{children}</Provider>
+        <SpeedInsights />
       </body>
     </html>
   );

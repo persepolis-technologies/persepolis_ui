@@ -47,14 +47,7 @@ export function HashrateChart({
   const latest = points[points.length - 1];
 
   return (
-    <Box
-      as="figure"
-      borderWidth="1px"
-      borderColor="border"
-      bg="bg.panel"
-      rounded="2xl"
-      p="4"
-    >
+    <Box as="figure" borderWidth="1px" borderColor="border" bg="white" p="4">
       <Flex as="figcaption" mb="3" align="baseline" justify="space-between" gap="4">
         <Text fontSize="sm" color="fg.muted">
           {label}
@@ -100,7 +93,7 @@ export function HashrateChart({
         <text x={pad.left} y={14} fill="currentColor" opacity="0.55" fontSize="11">
           {unit}
         </text>
-        <chakra.g color="gold.500">
+        <chakra.g color="accent">
           <polygon points={area} fill="currentColor" opacity="0.16" />
           <polyline
             points={line}
@@ -143,8 +136,7 @@ function ChartFrame({
       h="56"
       borderWidth="1px"
       borderColor="border"
-      bg="bg.panel"
-      rounded="2xl"
+      bg="white"
       p="4"
     >
       <Text fontSize="sm" color="fg.muted">
