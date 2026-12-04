@@ -14,15 +14,14 @@ export default function Home() {
           px="6"
           py="5"
         >
-          <Text
-            fontSize="sm"
-            fontWeight="medium"
-            letterSpacing="0.18em"
-            textTransform="uppercase"
-            color="gold.500"
-          >
-            Persepolis
-          </Text>
+          <Box
+            as="img"
+            src="/logo.svg"
+            alt="Persepolis"
+            h="40px"
+            w="auto"
+            display="block"
+          />
           <Text fontFamily="mono" fontSize="xs" color="fg.muted">
             Home miners
           </Text>

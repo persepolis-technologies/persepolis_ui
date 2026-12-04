@@ -15,6 +15,16 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Persepolis",
   description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+  openGraph: {
+    title: "Persepolis",
+    description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Persepolis",
+    description: "Dashboard for home Bitcoin miners reporting to the Persepolis canister.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
