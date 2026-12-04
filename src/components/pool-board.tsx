@@ -4,7 +4,7 @@ import { Box, Flex, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
-import { minerKey, type FoundBlock, type Miner } from "@/lib/canister";
+import { minerKey, type Miner } from "@/lib/canister";
 import { formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
@@ -12,12 +12,11 @@ type AddressRow = {
   btcAddress: string;
   minerCount: number;
   hashrateHs: bigint;
-  blockCount: number;
 };
 
 export function PoolBoard() {
   const { pool, miners, blocks, error, ready, histories, historyReady } = useMiners();
-  const rows = rankAddresses(miners, blocks);
+  const rows = rankAddresses(miners);
   const series = historyReady ? poolSeries(miners, histories) : [];
 
   return (
@@ -59,9 +58,6 @@ export function PoolBoard() {
               <Box as="th" fontWeight="normal" py="2" pr="4" whiteSpace="nowrap">
                 Miners
               </Box>
-              <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right" whiteSpace="nowrap">
-                Blocks
-              </Box>
               <Box as="th" fontWeight="normal" py="2" textAlign="right" whiteSpace="nowrap">
                 Hashrate
               </Box>
@@ -75,9 +71,6 @@ export function PoolBoard() {
                 </Box>
                 <Box as="td" py="3" pr="4" color="fg.muted" whiteSpace="nowrap">
                   {row.minerCount}
-                </Box>
-                <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono" color={row.blockCount > 0 ? "accent" : "fg.muted"}>
-                  {row.blockCount > 0 ? row.blockCount : "—"}
                 </Box>
                 <Box as="td" py="3" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
                   {row.hashrateHs > 0n ? formatRate(row.hashrateHs) : "—"}
@@ -104,28 +97,17 @@ export function PoolBoard() {
   );
 }
 
-function rankAddresses(miners: Miner[], blocks: FoundBlock[]): AddressRow[] {
+function rankAddresses(miners: Miner[]): AddressRow[] {
   const rows = new Map<string, AddressRow>();
   for (const miner of miners) {
     const row = rows.get(miner.btcAddress) ?? {
       btcAddress: miner.btcAddress,
       minerCount: 0,
       hashrateHs: 0n,
-      blockCount: 0,
     };
     row.minerCount += 1;
     if (miner.active && !miner.paused) row.hashrateHs += miner.hashrateHs;
     rows.set(miner.btcAddress, row);
-  }
-  for (const block of blocks) {
-    const row = rows.get(block.btcAddress) ?? {
-      btcAddress: block.btcAddress,
-      minerCount: 0,
-      hashrateHs: 0n,
-      blockCount: 0,
-    };
-    row.blockCount += 1;
-    rows.set(block.btcAddress, row);
   }
   return [...rows.values()].sort((a, b) =>
     a.hashrateHs === b.hashrateHs
