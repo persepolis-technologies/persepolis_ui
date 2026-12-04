@@ -1,4 +1,4 @@
-import { Box, Flex, Text, chakra } from "@chakra-ui/react";
+import { Box, Flex, Skeleton, Text, chakra } from "@chakra-ui/react";
 import { chartUnit, formatRate, formatWhen, toChartValue, type ChartPoint } from "@/lib/hashrate";
 
 const WIDTH = 640;
@@ -14,7 +14,22 @@ export function HashrateChart({
   loading?: boolean;
 }) {
   if (loading) {
-    return <ChartFrame label={label}>Loading samples…</ChartFrame>;
+    return (
+      <Flex
+        direction="column"
+        h="56"
+        borderWidth="1px"
+        borderColor="border"
+        bg="white"
+        rounded="lg"
+        p="4"
+      >
+        <Text fontSize="sm" color="fg.muted">
+          {label}
+        </Text>
+        <Skeleton flex="1" mt="4" rounded="md" />
+      </Flex>
+    );
   }
   if (points.length === 0) {
     return <ChartFrame label={label}>No samples in this window.</ChartFrame>;
@@ -47,7 +62,7 @@ export function HashrateChart({
   const latest = points[points.length - 1];
 
   return (
-    <Box as="figure" borderWidth="1px" borderColor="border" bg="white" p="4">
+    <Box as="figure" borderWidth="1px" borderColor="border" bg="white" rounded="lg" p="4">
       <Flex as="figcaption" mb="3" align="baseline" justify="space-between" gap="4">
         <Text fontSize="sm" color="fg.muted">
           {label}
@@ -137,6 +152,7 @@ function ChartFrame({
       borderWidth="1px"
       borderColor="border"
       bg="white"
+      rounded="lg"
       p="4"
     >
       <Text fontSize="sm" color="fg.muted">

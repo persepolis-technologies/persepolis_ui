@@ -6,8 +6,10 @@ import { Shell } from "@/components/shell";
 export default function Home() {
   return (
     <Shell>
-      <Box as="h1" fontFamily="heading" fontSize={{ base: "3xl", sm: "4xl" }} lineHeight="1.15" maxW="16ch">
-        See your Public Pool miners from anywhere.
+      <Box as="h1" fontFamily="heading" fontSize={{ base: "1.35rem", sm: "4xl" }} lineHeight="1.2">
+        See your Public Pool
+        <br />
+        miners from anywhere.
       </Box>
       <SearchForm />
       <PoolBoard />

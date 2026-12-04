@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Grid, Text } from "@chakra-ui/react";
+import { Box, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { minerKey, resolveAddress, type Miner } from "@/lib/canister";
 import {
@@ -35,14 +35,25 @@ export function AddressBoard({ address }: { address: string }) {
         {resolved}
       </Text>
       <Grid templateColumns={{ base: "1fr", sm: "repeat(3, 1fr)" }} gap="6" mt="6">
-        <Stat label="Hashrate" value={ready ? formatRate(hashrate) : "…"} />
-        <Stat label="Miners" value={ready ? String(owned.length) : "…"} />
-        <Stat label="Best difficulty" value={ready && owned.length ? formatDifficulty(best) : ready ? "—" : "…"} />
+        <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
+        <Stat label="Miners" value={String(owned.length)} loading={!ready} />
+        <Stat
+          label="Best difficulty"
+          value={owned.length ? formatDifficulty(best) : "—"}
+          loading={!ready}
+        />
       </Grid>
       {error ? (
         <Text mt="6" fontSize="sm" color="accent" role="alert">
           {error}
         </Text>
+      ) : null}
+      {!ready ? (
+        <Box mt="8">
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} h="8" mt="3" rounded="md" />
+          ))}
+        </Box>
       ) : null}
       {ready && owned.length === 0 ? (
         <Text mt="6" fontSize="sm" color="fg.muted">
@@ -119,15 +130,19 @@ function MinerRow({ miner }: { miner: Miner }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, loading }: { label: string; value: string; loading?: boolean }) {
   return (
     <Box borderTopWidth="1px" borderColor="border" pt="3">
       <Text fontSize="sm" color="fg.muted">
         {label}
       </Text>
-      <Text mt="2" fontFamily="mono" fontSize="2xl">
-        {value}
-      </Text>
+      {loading ? (
+        <Skeleton mt="2" h="8" w="24" rounded="md" />
+      ) : (
+        <Text mt="2" fontFamily="mono" fontSize="2xl">
+          {value}
+        </Text>
+      )}
     </Box>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Flex, Grid, Text } from "@chakra-ui/react";
+import { Box, Flex, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
 import { minerKey, type Miner } from "@/lib/canister";
@@ -23,11 +23,15 @@ export function PoolBoard() {
       <Box>
         <Flex align="baseline" justify="space-between" gap="4">
           <Text fontSize="sm" color="fg.muted">
-            Pool
+            Total hashrate
           </Text>
-          <Text fontFamily="mono" fontSize="2xl">
-            {pool ? formatRate(pool.totalHashrateHs) : ready ? "—" : "…"}
-          </Text>
+          {!ready && !pool ? (
+            <Skeleton h="8" w="28" rounded="md" />
+          ) : (
+            <Text fontFamily="mono" fontSize="2xl">
+              {pool ? formatRate(pool.totalHashrateHs) : "—"}
+            </Text>
+          )}
         </Flex>
         <Box mt="4">
           <HashrateChart
@@ -79,9 +83,11 @@ export function PoolBoard() {
           </Text>
         ) : null}
         {!ready && rows.length === 0 ? (
-          <Text mt="4" fontSize="sm" color="fg.muted">
-            Loading miners…
-          </Text>
+          <Box mt="3">
+            {[0, 1, 2, 3].map((row) => (
+              <Skeleton key={row} h="8" mt="3" rounded="md" />
+            ))}
+          </Box>
         ) : null}
       </Box>
     </Grid>
