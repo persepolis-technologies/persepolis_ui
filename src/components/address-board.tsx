@@ -3,7 +3,7 @@
 import { Box, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
-import { minerKey, resolveAddress, type Miner } from "@/lib/canister";
+import { isMining, minerKey, resolveAddress, type Miner } from "@/lib/canister";
 import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
@@ -12,7 +12,8 @@ export function AddressBoard({ address }: { address: string }) {
   const resolved = resolveAddress(address, miners);
   const owned = miners.filter((miner) => miner.btcAddress === resolved);
   const found = blocks.filter((block) => sameAddress(block.btcAddress, resolved));
-  const live = owned.filter((miner) => miner.active && !miner.paused);
+  const live = owned.filter((miner) => isMining(miner));
+  const inactive = owned.filter((miner) => !isMining(miner));
   const hashrate = live.reduce((sum, miner) => sum + miner.hashrateHs, 0n);
   const best = owned.reduce(
     (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
@@ -30,7 +31,7 @@ export function AddressBoard({ address }: { address: string }) {
       <BlocksPanel blocks={found} />
       <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="6" mt="6">
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
-        <Stat label="Miners" value={String(owned.length)} loading={!ready} />
+        <Stat label="Miners" value={String(live.length)} loading={!ready} />
         <Stat
           label="Best difficulty"
           value={owned.length ? formatDifficulty(best) : "—"}
@@ -63,38 +64,18 @@ export function AddressBoard({ address }: { address: string }) {
       {owned.length > 0 ? (
         <Box mt="8">
           <HashrateChart points={series} loading={!historyReady} compact />
-          <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
-            <Box as="thead">
-              <Box as="tr" color="fg.muted" textAlign="left">
-                <Box as="th" fontWeight="normal" py="2" pr="4">
-                  Miner
-                </Box>
-                <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
-                  Hashrate
-                </Box>
-                <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
-                  Best difficulty
-                </Box>
-                <Box as="th" fontWeight="normal" py="2" textAlign="right">
-                  Seen
-                </Box>
-              </Box>
+          {live.length > 0 ? (
+            <MinerTable miners={live.slice().sort(byHashrate)} />
+          ) : null}
+          {inactive.length > 0 ? (
+            <Box mt="10">
+              <Text fontSize="sm">Inactive miners</Text>
+              <Text mt="2" fontSize="sm" color="fg.muted" maxW="40rem">
+                Not seen in the last 3 minutes. They may be off or disconnected, and they leave this list 30 days after they were last seen.
+              </Text>
+              <MinerTable miners={inactive.slice().sort(byLastSeen)} />
             </Box>
-            <Box as="tbody">
-              {owned
-                .slice()
-                .sort((a, b) =>
-                  a.hashrateHs === b.hashrateHs
-                    ? a.name.localeCompare(b.name)
-                    : a.hashrateHs > b.hashrateHs
-                      ? -1
-                      : 1,
-                )
-                .map((miner) => (
-                  <MinerRow key={minerKey(miner)} miner={miner} />
-                ))}
-            </Box>
-          </Box>
+          ) : null}
         </Box>
       ) : null}
     </Box>
@@ -106,15 +87,51 @@ function sameAddress(stored: string, asked: string): boolean {
   return asked.toLowerCase().startsWith("bc1") && stored === asked.toLowerCase();
 }
 
+function byHashrate(a: Miner, b: Miner): number {
+  return a.hashrateHs === b.hashrateHs ? a.name.localeCompare(b.name) : a.hashrateHs > b.hashrateHs ? -1 : 1;
+}
+
+function byLastSeen(a: Miner, b: Miner): number {
+  return a.lastSeen === b.lastSeen ? a.name.localeCompare(b.name) : a.lastSeen > b.lastSeen ? -1 : 1;
+}
+
+function MinerTable({ miners }: { miners: Miner[] }) {
+  return (
+    <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+      <Box as="thead">
+        <Box as="tr" color="fg.muted" textAlign="left">
+          <Box as="th" fontWeight="normal" py="2" pr="4">
+            Miner
+          </Box>
+          <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
+            Hashrate
+          </Box>
+          <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right">
+            Best difficulty
+          </Box>
+          <Box as="th" fontWeight="normal" py="2" textAlign="right">
+            Seen
+          </Box>
+        </Box>
+      </Box>
+      <Box as="tbody">
+        {miners.map((miner) => (
+          <MinerRow key={minerKey(miner)} miner={miner} />
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
 function MinerRow({ miner }: { miner: Miner }) {
   const quiet = miner.paused || !miner.active;
   return (
     <Box as="tr" borderTopWidth="1px" borderColor="border">
       <Box as="td" py="3" pr="4">
         {miner.name}
-        {quiet ? (
+        {miner.paused ? (
           <Text as="span" ml="2" color="fg.muted">
-            {miner.paused ? "Paused" : "Quiet"}
+            Paused
           </Text>
         ) : null}
       </Box>

@@ -23,6 +23,10 @@ export type Miner = {
   userAgent: string | null;
 };
 
+export function isMining(miner: Pick<Miner, "active" | "paused">): boolean {
+  return miner.active && !miner.paused;
+}
+
 export type PoolSnapshot = {
   minerCount: bigint;
   activeMinerCount: bigint;
