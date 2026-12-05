@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@icp-sdk/core": "^6.1.4",
     "@vercel/speed-insights": "^2.1.1",

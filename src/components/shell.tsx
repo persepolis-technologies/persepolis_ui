@@ -8,7 +8,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Box mx="auto" w="full" maxW="6xl" px="6" py="5">
           <NextLink href="/" style={{ color: "inherit", textDecoration: "none" }}>
             <Box as="span" fontFamily="heading" fontSize="xl" letterSpacing="0.16em">
-              PERSEPOLIS
+              PERSEPOLIS.SPACE
             </Box>
           </NextLink>
         </Box>
