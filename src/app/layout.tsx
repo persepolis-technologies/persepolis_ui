@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Provider } from "@/components/provider";
+import "./status.css";
 
 const description = "See your Public Pool miners from anywhere.";
 
