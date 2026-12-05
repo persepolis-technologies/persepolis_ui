@@ -18,14 +18,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               letterSpacing={{ base: "0.1em", sm: "0.14em" }}
               lineHeight="1"
             >
-              <Box
-                as="img"
+              <img
                 src="/mark.png"
                 alt=""
-                h="1.45em"
-                w="auto"
-                display="block"
-                flexShrink="0"
+                style={{ height: "1.45em", width: "auto", display: "block", flexShrink: 0 }}
               />
               PERSEPOLIS.SPACE
             </Box>
