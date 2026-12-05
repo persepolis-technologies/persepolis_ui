@@ -66,15 +66,12 @@ export function AddressBoard({ address }: { address: string }) {
             <MinerTable miners={live.slice().sort(byHashrate)} />
           ) : null}
           {inactive.length > 0 ? (
-            <Box mt="10">
-              <Flex align="center" gap="2">
-                <StatusDot live={false} />
-                <Text fontSize="sm">Inactive miners</Text>
-              </Flex>
-              <Text mt="2" fontSize="sm" color="fg.muted" maxW="40rem">
+            <Box mt="6">
+              <Text fontSize="sm">Inactive miners</Text>
+              <Text mt="1" fontSize="sm" color="fg.muted" maxW="40rem">
                 Not seen in the last 3 minutes. They may be off or disconnected.
               </Text>
-              <MinerTable miners={inactive.slice().sort(byLastSeen)} />
+              <MinerTable miners={inactive.slice().sort(byLastSeen)} tight />
             </Box>
           ) : null}
         </Box>
@@ -96,9 +93,9 @@ function byLastSeen(a: Miner, b: Miner): number {
   return a.lastSeen === b.lastSeen ? a.name.localeCompare(b.name) : a.lastSeen > b.lastSeen ? -1 : 1;
 }
 
-function MinerTable({ miners }: { miners: Miner[] }) {
+function MinerTable({ miners, tight = false }: { miners: Miner[]; tight?: boolean }) {
   return (
-    <Box as="table" w="full" mt="8" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+    <Box as="table" w="full" mt={tight ? "3" : "4"} fontSize="sm" css={{ borderCollapse: "collapse" }}>
       <Box as="thead">
         <Box as="tr" color="fg.muted" textAlign="left">
           <Box as="th" fontWeight="normal" py="2" pr="4">

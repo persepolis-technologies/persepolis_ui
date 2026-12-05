@@ -11,19 +11,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
               as="span"
               display="inline-flex"
               alignItems="center"
-              gap={{ base: "2", sm: "2.5" }}
+              gap={{ base: "2.5", sm: "3" }}
               maxW="100%"
               fontFamily="heading"
-              fontSize={{ base: "sm", sm: "xl" }}
-              letterSpacing={{ base: "0.1em", sm: "0.14em" }}
+              fontSize={{ base: "md", sm: "xl" }}
+              letterSpacing={{ base: "0.12em", sm: "0.16em" }}
               lineHeight="1"
             >
               <img
                 src="/mark.png"
                 alt=""
-                style={{ height: "1.45em", width: "auto", display: "block", flexShrink: 0 }}
+                style={{ height: "2.15em", width: "auto", display: "block", flexShrink: 0 }}
               />
-              PERSEPOLIS.SPACE
+              <Box as="span" display="flex" flexDirection="column" gap="0.2em">
+                <Box as="span">PERSEPOLIS</Box>
+                <Box as="span">.SPACE</Box>
+              </Box>
             </Box>
           </NextLink>
         </Box>

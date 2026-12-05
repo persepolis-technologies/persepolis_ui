@@ -114,11 +114,13 @@ export function AddressLink({ address }: { address: string }) {
   return (
     <Box
       asChild
-      display="inline"
+      display="block"
+      maxW="100%"
       color="fg"
       fontFamily="mono"
       fontSize="sm"
-      wordBreak="break-all"
+      lineClamp={1}
+      title={address}
       _hover={{ color: "accent" }}
     >
       <NextLink href={addressHref(address)}>{address}</NextLink>

@@ -6,7 +6,7 @@ import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
 import { StatusDot } from "@/components/status-dot";
 import { isMining, minerKey, type Miner } from "@/lib/canister";
-import { formatAgo, formatDifficulty, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
+import { formatDifficulty, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 type AddressRow = {
@@ -68,7 +68,7 @@ export function PoolBoard() {
           <Box as="tbody">
             {rows.map((row) => (
               <Box as="tr" key={row.btcAddress} borderTopWidth="1px" borderColor="border">
-                <Box as="td" py="3" pr="4">
+                <Box as="td" py="3" pr="4" w="full" maxW="0">
                   <AddressLink address={row.btcAddress} />
                 </Box>
                 <Box as="td" py="3" pr="4" color="fg.muted" whiteSpace="nowrap">
@@ -107,85 +107,39 @@ export function PoolBoard() {
               ))}
             </Box>
           ) : (
-            <Box overflowX="auto">
-              <Box as="table" w="full" mt="2" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+            <Box as="table" w="full" mt="2" fontSize="sm" css={{ borderCollapse: "collapse" }}>
                 <Box as="thead">
                   <Box as="tr" color="fg.muted" textAlign="left">
-                    <Box as="th" fontWeight="normal" py="2" pr="4">
+                    <Box as="th" fontWeight="normal" py="2" pr="4" w="full">
                       Miner
                     </Box>
-                    <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right" whiteSpace="nowrap">
+                    <Box as="th" fontWeight="normal" py="2" pr="8" textAlign="right" whiteSpace="nowrap">
                       Best difficulty
                     </Box>
-                    <Box
-                      as="th"
-                      fontWeight="normal"
-                      py="2"
-                      pr="4"
-                      textAlign="right"
-                      whiteSpace="nowrap"
-                      display={{ base: "none", sm: "table-cell" }}
-                    >
+                    <Box as="th" fontWeight="normal" py="2" textAlign="right" whiteSpace="nowrap">
                       Hashrate
-                    </Box>
-                    <Box
-                      as="th"
-                      fontWeight="normal"
-                      py="2"
-                      pr="4"
-                      textAlign="right"
-                      whiteSpace="nowrap"
-                      display={{ base: "none", md: "table-cell" }}
-                    >
-                      Seen
-                    </Box>
-                    <Box as="th" fontWeight="normal" py="2">
-                      Address
                     </Box>
                   </Box>
                 </Box>
                 <Box as="tbody">
                   {devices.map((miner) => (
                     <Box as="tr" key={minerKey(miner)} borderTopWidth="1px" borderColor="border">
-                      <Box as="td" py="3" pr="4" whiteSpace="nowrap">
+                      <Box as="td" py="3" pr="4">
                         <Flex as="span" align="center" gap="2">
                           <StatusDot live />
                           {miner.name}
                         </Flex>
                       </Box>
-                      <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
+                      <Box as="td" py="3" pr="8" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
                         {formatDifficulty(miner.bestDifficulty)}
                       </Box>
-                      <Box
-                        as="td"
-                        py="3"
-                        pr="4"
-                        textAlign="right"
-                        fontFamily="mono"
-                        whiteSpace="nowrap"
-                        display={{ base: "none", sm: "table-cell" }}
-                      >
+                      <Box as="td" py="3" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
                         {formatRate(miner.hashrateHs)}
-                      </Box>
-                      <Box
-                        as="td"
-                        py="3"
-                        pr="4"
-                        textAlign="right"
-                        color="fg.muted"
-                        whiteSpace="nowrap"
-                        display={{ base: "none", md: "table-cell" }}
-                      >
-                        {formatAgo(miner.lastSeen)}
-                      </Box>
-                      <Box as="td" py="3">
-                        <AddressLink address={miner.btcAddress} />
                       </Box>
                     </Box>
                   ))}
                 </Box>
               </Box>
-            </Box>
           )}
         </Box>
       ) : null}
