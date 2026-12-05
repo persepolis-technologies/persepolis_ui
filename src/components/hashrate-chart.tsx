@@ -46,7 +46,7 @@ export function HashrateChart({
 
   return (
     <Box borderWidth="1px" borderColor="border" bg="white" rounded="lg" p="4">
-      <Flex mb="3" align="center" justify="space-between" gap="3" wrap="wrap">
+      <Flex mb="3" align={{ base: "stretch", sm: "center" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap="2">
         <Flex role="group" aria-label="Chart window" gap="1">
           {RANGES.map((item) => {
             const active = item.id === range;
@@ -92,8 +92,15 @@ function Readout({ points, hover }: { points: ChartPoint[]; hover: number | null
   const point = hover !== null ? points[hover] : points[points.length - 1];
   if (!point) return null;
   return (
-    <Text fontFamily="mono" fontSize="sm">
-      {hover !== null ? `${formatWhen(BigInt(point.at) * 1_000_000n)} · ` : ""}
+    <Text
+      fontFamily="mono"
+      fontSize="sm"
+      textAlign={{ base: "left", sm: "right" }}
+      whiteSpace="nowrap"
+      css={{ fontVariantNumeric: "tabular-nums" }}
+    >
+      {formatWhen(BigInt(point.at) * 1_000_000n)}
+      {" · "}
       {formatRate(point.hashrateHs)}
     </Text>
   );

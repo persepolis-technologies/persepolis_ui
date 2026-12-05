@@ -1,8 +1,9 @@
 "use client";
 
-import { Box, Grid, Skeleton, Text } from "@chakra-ui/react";
+import { Box, Flex, Grid, Skeleton, Text, VisuallyHidden } from "@chakra-ui/react";
 import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
+import { StatusDot } from "@/components/status-dot";
 import { isMining, minerKey, resolveAddress, type Miner } from "@/lib/canister";
 import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
@@ -66,7 +67,10 @@ export function AddressBoard({ address }: { address: string }) {
           ) : null}
           {inactive.length > 0 ? (
             <Box mt="10">
-              <Text fontSize="sm">Inactive miners</Text>
+              <Flex align="center" gap="2">
+                <StatusDot live={false} />
+                <Text fontSize="sm">Inactive miners</Text>
+              </Flex>
               <Text mt="2" fontSize="sm" color="fg.muted" maxW="40rem">
                 Not seen in the last 3 minutes. They may be off or disconnected.
               </Text>
@@ -125,12 +129,16 @@ function MinerRow({ miner }: { miner: Miner }) {
   return (
     <Box as="tr" borderTopWidth="1px" borderColor="border">
       <Box as="td" py="3" pr="4">
-        {miner.name}
-        {miner.paused ? (
-          <Text as="span" ml="2" color="fg.muted">
-            Paused
-          </Text>
-        ) : null}
+        <Flex as="span" align="center" gap="2">
+          <StatusDot live={!quiet} />
+          <VisuallyHidden>{quiet ? "Inactive" : "Active"}</VisuallyHidden>
+          {miner.name}
+          {miner.paused ? (
+            <Text as="span" color="fg.muted">
+              Paused
+            </Text>
+          ) : null}
+        </Flex>
       </Box>
       <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono">
         {quiet ? "—" : formatRate(miner.hashrateHs)}

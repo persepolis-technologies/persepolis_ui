@@ -4,8 +4,9 @@ import { Box, Flex, Grid, Skeleton, Text } from "@chakra-ui/react";
 import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
+import { StatusDot } from "@/components/status-dot";
 import { isMining, minerKey, type Miner } from "@/lib/canister";
-import { formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
+import { formatAgo, formatDifficulty, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 type AddressRow = {
@@ -17,6 +18,7 @@ type AddressRow = {
 export function PoolBoard() {
   const { pool, miners, blocks, error, ready, histories, historyReady } = useMiners();
   const rows = rankAddresses(miners);
+  const devices = rankDevices(miners);
   const series = historyReady ? poolSeries(miners, histories) : [];
 
   return (
@@ -93,6 +95,100 @@ export function PoolBoard() {
         ) : null}
       </Box>
     </Grid>
+      {devices.length > 0 || !ready ? (
+        <Box mt="12">
+          <Text fontSize="sm" color="fg.muted">
+            Best difficulty
+          </Text>
+          {!ready && devices.length === 0 ? (
+            <Box mt="3">
+              {[0, 1].map((row) => (
+                <Skeleton key={row} h="8" mt="3" rounded="md" />
+              ))}
+            </Box>
+          ) : (
+            <Box overflowX="auto">
+              <Box as="table" w="full" mt="2" fontSize="sm" css={{ borderCollapse: "collapse" }}>
+                <Box as="thead">
+                  <Box as="tr" color="fg.muted" textAlign="left">
+                    <Box as="th" fontWeight="normal" py="2" pr="4">
+                      Miner
+                    </Box>
+                    <Box as="th" fontWeight="normal" py="2" pr="4" textAlign="right" whiteSpace="nowrap">
+                      Best difficulty
+                    </Box>
+                    <Box
+                      as="th"
+                      fontWeight="normal"
+                      py="2"
+                      pr="4"
+                      textAlign="right"
+                      whiteSpace="nowrap"
+                      display={{ base: "none", sm: "table-cell" }}
+                    >
+                      Hashrate
+                    </Box>
+                    <Box
+                      as="th"
+                      fontWeight="normal"
+                      py="2"
+                      pr="4"
+                      textAlign="right"
+                      whiteSpace="nowrap"
+                      display={{ base: "none", md: "table-cell" }}
+                    >
+                      Seen
+                    </Box>
+                    <Box as="th" fontWeight="normal" py="2">
+                      Address
+                    </Box>
+                  </Box>
+                </Box>
+                <Box as="tbody">
+                  {devices.map((miner) => (
+                    <Box as="tr" key={minerKey(miner)} borderTopWidth="1px" borderColor="border">
+                      <Box as="td" py="3" pr="4" whiteSpace="nowrap">
+                        <Flex as="span" align="center" gap="2">
+                          <StatusDot live />
+                          {miner.name}
+                        </Flex>
+                      </Box>
+                      <Box as="td" py="3" pr="4" textAlign="right" fontFamily="mono" whiteSpace="nowrap">
+                        {formatDifficulty(miner.bestDifficulty)}
+                      </Box>
+                      <Box
+                        as="td"
+                        py="3"
+                        pr="4"
+                        textAlign="right"
+                        fontFamily="mono"
+                        whiteSpace="nowrap"
+                        display={{ base: "none", sm: "table-cell" }}
+                      >
+                        {formatRate(miner.hashrateHs)}
+                      </Box>
+                      <Box
+                        as="td"
+                        py="3"
+                        pr="4"
+                        textAlign="right"
+                        color="fg.muted"
+                        whiteSpace="nowrap"
+                        display={{ base: "none", md: "table-cell" }}
+                      >
+                        {formatAgo(miner.lastSeen)}
+                      </Box>
+                      <Box as="td" py="3">
+                        <AddressLink address={miner.btcAddress} />
+                      </Box>
+                    </Box>
+                  ))}
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </Box>
+      ) : null}
     </Box>
   );
 }
@@ -117,6 +213,14 @@ function rankAddresses(miners: Miner[]): AddressRow[] {
         ? -1
         : 1,
   );
+}
+
+function rankDevices(miners: Miner[]): Miner[] {
+  return miners.filter(isMining).slice().sort((a, b) => {
+    if (a.bestDifficulty !== b.bestDifficulty) return a.bestDifficulty > b.bestDifficulty ? -1 : 1;
+    if (a.hashrateHs !== b.hashrateHs) return a.hashrateHs > b.hashrateHs ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 function poolSeries(miners: Miner[], histories: Map<string, { at: bigint; hashrateHs: bigint }[]>): ChartPoint[] {
