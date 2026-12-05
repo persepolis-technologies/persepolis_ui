@@ -25,9 +25,6 @@ export function AddressBoard({ address }: { address: string }) {
 
   return (
     <Box mt="8">
-      <Text fontFamily="mono" fontSize="sm" wordBreak="break-all">
-        {resolved}
-      </Text>
       <BlocksPanel blocks={found} />
       <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="6" mt="6">
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
@@ -71,7 +68,7 @@ export function AddressBoard({ address }: { address: string }) {
             <Box mt="10">
               <Text fontSize="sm">Inactive miners</Text>
               <Text mt="2" fontSize="sm" color="fg.muted" maxW="40rem">
-                Not seen in the last 3 minutes. They may be off or disconnected, and they leave this list 30 days after they were last seen.
+                Not seen in the last 3 minutes. They may be off or disconnected.
               </Text>
               <MinerTable miners={inactive.slice().sort(byLastSeen)} />
             </Box>

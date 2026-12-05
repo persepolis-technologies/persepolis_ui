@@ -5,7 +5,7 @@ import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
 import { AddressLink } from "@/components/search-form";
 import { isMining, minerKey, type Miner } from "@/lib/canister";
-import { formatAgo, formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
+import { formatRate, sumHistories, type ChartPoint } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 type AddressRow = {
@@ -17,7 +17,6 @@ type AddressRow = {
 export function PoolBoard() {
   const { pool, miners, blocks, error, ready, histories, historyReady } = useMiners();
   const rows = rankAddresses(miners);
-  const inactive = miners.filter((miner) => !isMining(miner)).sort(byLastSeen);
   const series = historyReady ? poolSeries(miners, histories) : [];
 
   return (
@@ -94,53 +93,6 @@ export function PoolBoard() {
         ) : null}
       </Box>
     </Grid>
-    {inactive.length > 0 ? <InactiveMiners miners={inactive} /> : null}
-    </Box>
-  );
-}
-
-function InactiveMiners({ miners }: { miners: Miner[] }) {
-  return (
-    <Box mt="12">
-      <Text fontSize="sm">Inactive miners</Text>
-      <Text mt="2" fontSize="sm" color="fg.muted" maxW="40rem">
-        Not seen in the last 3 minutes. They may be off or disconnected, and they leave this list 30 days after they were last seen.
-      </Text>
-      <Box as="table" w="full" mt="4" fontSize="sm" css={{ borderCollapse: "collapse" }}>
-        <Box as="thead">
-          <Box as="tr" color="fg.muted" textAlign="left">
-            <Box as="th" fontWeight="normal" py="2" pr="4">
-              Miner
-            </Box>
-            <Box as="th" fontWeight="normal" py="2" pr="4">
-              Address
-            </Box>
-            <Box as="th" fontWeight="normal" py="2" textAlign="right">
-              Seen
-            </Box>
-          </Box>
-        </Box>
-        <Box as="tbody">
-          {miners.map((miner) => (
-            <Box as="tr" key={minerKey(miner)} borderTopWidth="1px" borderColor="border">
-              <Box as="td" py="3" pr="4">
-                {miner.name}
-                {miner.paused ? (
-                  <Text as="span" ml="2" color="fg.muted">
-                    Paused
-                  </Text>
-                ) : null}
-              </Box>
-              <Box as="td" py="3" pr="4">
-                <AddressLink address={miner.btcAddress} />
-              </Box>
-              <Box as="td" py="3" textAlign="right" color="fg.muted" whiteSpace="nowrap">
-                {formatAgo(miner.lastSeen)}
-              </Box>
-            </Box>
-          ))}
-        </Box>
-      </Box>
     </Box>
   );
 }
@@ -165,10 +117,6 @@ function rankAddresses(miners: Miner[]): AddressRow[] {
         ? -1
         : 1,
   );
-}
-
-function byLastSeen(a: Miner, b: Miner): number {
-  return a.lastSeen === b.lastSeen ? a.name.localeCompare(b.name) : a.lastSeen > b.lastSeen ? -1 : 1;
 }
 
 function poolSeries(miners: Miner[], histories: Map<string, { at: bigint; hashrateHs: bigint }[]>): ChartPoint[] {
