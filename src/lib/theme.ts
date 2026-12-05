@@ -24,6 +24,10 @@ const config = defineConfig({
       outlineColor: "accent",
       outlineOffset: "2px",
     },
+    "@keyframes status-pulse": {
+      "0%, 100%": { opacity: "1", transform: "scale(1)" },
+      "50%": { opacity: "0.45", transform: "scale(0.72)" },
+    },
   },
   theme: {
     tokens: {

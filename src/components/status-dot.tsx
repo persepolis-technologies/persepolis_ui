@@ -8,8 +8,16 @@ export function StatusDot({ live }: { live: boolean }) {
       display="inline-block"
       boxSize="7px"
       rounded="full"
-      bg={live ? "#3c7a4a" : "#b42318"}
+      bg={live ? "#2ee56a" : "#ff4b3a"}
       flexShrink="0"
+      css={
+        live
+          ? {
+              animation: "status-pulse 1.6s ease-in-out infinite",
+              "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+            }
+          : undefined
+      }
     />
   );
 }

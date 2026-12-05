@@ -16,7 +16,7 @@ type AddressRow = {
 };
 
 export function PoolBoard() {
-  const { pool, miners, blocks, error, ready, histories, historyReady } = useMiners();
+  const { miners, blocks, error, ready, histories, historyReady } = useMiners();
   const rows = rankAddresses(miners);
   const devices = rankDevices(miners);
   const series = historyReady ? poolSeries(miners, histories) : [];
@@ -26,18 +26,9 @@ export function PoolBoard() {
       <BlocksPanel blocks={blocks} showAddress />
     <Grid templateColumns={{ base: "1fr", lg: "1.15fr 0.85fr" }} gap="10" mt="10" alignItems="start">
       <Box>
-        <Flex align="baseline" justify="space-between" gap="4">
-          <Text fontSize="sm" color="fg.muted">
-            Total hashrate
-          </Text>
-          {!ready && !pool ? (
-            <Skeleton h="8" w="28" rounded="md" />
-          ) : (
-            <Text fontFamily="mono" fontSize="2xl">
-              {pool ? formatRate(pool.totalHashrateHs) : "—"}
-            </Text>
-          )}
-        </Flex>
+        <Text fontSize="sm" color="fg.muted">
+          Total hashrate
+        </Text>
         <Box mt="4">
           <HashrateChart
             points={series}
