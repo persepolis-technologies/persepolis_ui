@@ -28,7 +28,7 @@ export function AddressBoard({ address }: { address: string }) {
   return (
     <Box mt="8">
       <BlocksPanel blocks={found} />
-      <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="6" mt="6">
+      <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="8" mt={found.length ? "16" : "0"}>
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
         <Stat label="Miners" value={String(live.length)} loading={!ready} />
         <Stat
@@ -61,13 +61,13 @@ export function AddressBoard({ address }: { address: string }) {
         </Text>
       ) : null}
       {owned.length > 0 ? (
-        <Box mt="8">
+        <Box mt="16">
           <HashrateChart points={series} loading={!historyReady} compact />
           {live.length > 0 ? (
             <MinerTable miners={live.slice().sort(byHashrate)} />
           ) : null}
           {inactive.length > 0 ? (
-            <Box mt="6">
+            <Box mt="16">
               <Text fontSize="sm">Inactive miners</Text>
               <Text mt="1" fontSize="sm" color="fg.muted" maxW="40rem">
                 Not seen in the last 3 minutes. They may be off or disconnected.
@@ -96,7 +96,7 @@ function byLastSeen(a: Miner, b: Miner): number {
 
 function MinerTable({ miners, tight = false }: { miners: Miner[]; tight?: boolean }) {
   return (
-    <Box as="table" w="full" mt={tight ? "3" : "4"} fontSize="sm" css={{ borderCollapse: "collapse" }}>
+    <Box as="table" w="full" mt={tight ? "4" : "16"} fontSize="sm" css={{ borderCollapse: "collapse" }}>
       <Box as="thead">
         <Box as="tr" color="fg.muted" textAlign="left">
           <Box as="th" fontWeight="normal" py="2" pr="4">

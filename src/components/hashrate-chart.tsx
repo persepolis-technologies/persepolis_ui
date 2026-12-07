@@ -45,9 +45,9 @@ export function HashrateChart({
   }, [points, selected.ms]);
 
   return (
-    <Box borderWidth="1px" borderColor="border" bg="white" rounded="lg" p="4">
-      <Flex mb="3" align={{ base: "stretch", sm: "center" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap="2">
-        <Flex role="group" aria-label="Chart window" gap="1">
+    <Box>
+      <Flex mb="4" align={{ base: "stretch", sm: "center" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap="2">
+        <Flex role="group" aria-label="Chart window" gap="2">
           {RANGES.map((item) => {
             const active = item.id === range;
             return (
@@ -55,16 +55,22 @@ export function HashrateChart({
                 key={item.id}
                 type="button"
                 size="xs"
-                rounded="full"
-                variant="ghost"
+                variant="outline"
+                rounded="md"
+                fontWeight="normal"
                 onClick={() => {
                   setRange(item.id);
                   setHover(null);
                 }}
                 aria-pressed={active}
+                borderColor={active ? "fg" : "border"}
                 bg={active ? "fg" : "transparent"}
                 color={active ? "bg" : "fg.muted"}
-                _hover={{ bg: active ? "fg" : "bg" }}
+                _hover={{
+                  bg: active ? "fg" : "transparent",
+                  borderColor: "fg",
+                  color: active ? "bg" : "fg",
+                }}
               >
                 {item.label}
               </Button>
@@ -95,6 +101,7 @@ function Readout({ points, hover }: { points: ChartPoint[]; hover: number | null
     <Text
       fontFamily="mono"
       fontSize="sm"
+      color="fg.muted"
       textAlign={{ base: "left", sm: "right" }}
       whiteSpace="nowrap"
       css={{ fontVariantNumeric: "tabular-nums" }}
@@ -129,8 +136,8 @@ function ChartPlot({
   const end = points[points.length - 1].at;
   const span = Math.max(end - start, 1);
 
-  const axisText = compact ? { style: { fontSize: "11px" } } : { fontSize: 9 };
-  const pad = { top: 12, right: compact ? 8 : 12, bottom: compact ? 22 : 28, left: compact ? 78 : 92 };
+  const axisText = { style: { fontSize: compact ? "8px" : "9px" } };
+  const pad = { top: 10, right: compact ? 8 : 12, bottom: compact ? 18 : 22, left: compact ? 58 : 68 };
   const innerWidth = WIDTH - pad.left - pad.right;
   const innerHeight = HEIGHT - pad.top - pad.bottom;
   const coords = points.map((point, index) => {
@@ -141,7 +148,6 @@ function ChartPlot({
     return { x, y };
   });
   const line = coords.map((point) => `${point.x},${point.y}`).join(" ");
-  const area = `${pad.left + (points.length === 1 ? innerWidth / 2 : 0)},${pad.top + innerHeight} ${line} ${coords[coords.length - 1].x},${pad.top + innerHeight}`;
   const active = hover !== null ? coords[hover] : null;
 
   function nearest(event: React.PointerEvent<SVGSVGElement>) {
@@ -198,7 +204,6 @@ function ChartPlot({
         );
       })}
       <chakra.g color="accent">
-        <polygon points={area} fill="currentColor" opacity="0.16" />
         <polyline
           points={line}
           fill="none"

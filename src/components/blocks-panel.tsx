@@ -25,7 +25,6 @@ export function BlocksPanel({
 
   return (
     <Box
-      mt="8"
       px={{ base: "5", sm: "8" }}
       py={{ base: "8", sm: "10" }}
       textAlign="center"

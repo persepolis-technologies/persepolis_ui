@@ -15,16 +15,14 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function Home() {
   return (
     <Shell footerBelowFold>
-      <Box display="flex" flexDirection="column" flex="1">
-        <Box as="h1" fontFamily="heading" fontSize={{ base: "1.35rem", sm: "4xl" }} lineHeight="1.2">
-          See your Public Pool
-          <br />
-          miners from anywhere.
-        </Box>
-        <SearchForm />
-        <InstallSteps />
-        <PoolSummary />
+      <Box as="h1" fontFamily="heading" fontSize={{ base: "1.35rem", sm: "4xl" }} lineHeight="1.2">
+        See your Public Pool
+        <br />
+        miners from anywhere.
       </Box>
+      <PoolSummary />
+      <SearchForm />
+      <InstallSteps />
     </Shell>
   );
 }
