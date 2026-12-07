@@ -5,6 +5,7 @@ import { CacheProvider } from "@emotion/react";
 import { ChakraProvider } from "@chakra-ui/react";
 import { useServerInsertedHTML } from "next/navigation";
 import { useState } from "react";
+import { PoolProvider } from "@/lib/use-miners";
 import { system } from "@/lib/theme";
 
 export function Provider({ children }: { children: React.ReactNode }) {
@@ -53,7 +54,9 @@ export function Provider({ children }: { children: React.ReactNode }) {
 
   return (
     <CacheProvider value={cache}>
-      <ChakraProvider value={system}>{children}</ChakraProvider>
+      <ChakraProvider value={system}>
+        <PoolProvider>{children}</PoolProvider>
+      </ChakraProvider>
     </CacheProvider>
   );
 }

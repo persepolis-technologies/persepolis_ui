@@ -54,7 +54,9 @@ function card(figures: SocialFigures, mark: string) {
           flex: 1,
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "44px 64px 52px",
+          // Link previews paint a bar over the bottom of the image.
+          // The extra padding keeps the stat row above that bar.
+          padding: "44px 64px 124px",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

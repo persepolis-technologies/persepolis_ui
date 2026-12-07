@@ -45,7 +45,14 @@ export function HashrateChart({
   }, [points, selected.ms]);
 
   return (
-    <Box>
+    <Box
+      px={{ base: "3", sm: "5" }}
+      py={{ base: "4", sm: "5" }}
+      bg="#f7f4ee"
+      borderWidth="1px"
+      borderColor="#e6dfd4"
+      rounded="lg"
+    >
       <Flex mb="4" align={{ base: "stretch", sm: "center" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap="2">
         <Flex role="group" aria-label="Chart window" gap="2">
           {RANGES.map((item) => {

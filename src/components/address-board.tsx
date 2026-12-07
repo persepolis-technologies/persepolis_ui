@@ -10,7 +10,7 @@ import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/has
 import { useMiners } from "@/lib/use-miners";
 
 export function AddressBoard({ address }: { address: string }) {
-  const { miners, blocks, error, ready, histories, historyReady } = useMiners();
+  const { miners, blocks, error, ready, histories } = useMiners();
   const resolved = resolveAddress(address, miners);
   const owned = miners.filter((miner) => miner.btcAddress === resolved);
   const found = blocks.filter((block) => sameAddress(block.btcAddress, resolved));
@@ -21,7 +21,8 @@ export function AddressBoard({ address }: { address: string }) {
     (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
     0n,
   );
-  const series = historyReady
+  const historyLoaded = owned.every((miner) => histories.has(minerKey(miner)));
+  const series = historyLoaded
     ? sumHistories(owned.map((miner) => histories.get(minerKey(miner)) ?? []))
     : [];
 
@@ -62,7 +63,7 @@ export function AddressBoard({ address }: { address: string }) {
       ) : null}
       {owned.length > 0 ? (
         <Box mt="16">
-          <HashrateChart points={series} loading={!historyReady} compact />
+          <HashrateChart points={series} loading={!historyLoaded} compact />
           {live.length > 0 ? (
             <MinerTable miners={live.slice().sort(byHashrate)} />
           ) : null}

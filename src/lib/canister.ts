@@ -208,9 +208,12 @@ export async function fetchAddress(btcAddress: string): Promise<AddressSnapshot>
   return getActor().addressStats(btcAddress);
 }
 
+const HISTORY_CONCURRENCY = 8;
+
 export async function fetchHistories(
   miners: Pick<Miner, "btcAddress" | "name">[],
   sinceMs: number,
+  onEach?: (key: string, points: HashratePoint[]) => void,
 ): Promise<Map<string, HashratePoint[]>> {
   const queries = getActor();
   const since = BigInt(sinceMs) * 1_000_000n;
@@ -223,16 +226,20 @@ export async function fetchHistories(
       const index = cursor;
       cursor += 1;
       const { miner } = queue[index];
+      const key = minerKey(miner);
+      let points: HashratePoint[] = [];
       try {
         const result = await queries.hashrateHistory(miner.btcAddress, miner.name, [since]);
-        histories.set(minerKey(miner), result[0] ?? []);
+        points = result[0] ?? [];
       } catch {
-        histories.set(minerKey(miner), []);
+        points = [];
       }
+      histories.set(key, points);
+      onEach?.(key, points);
     }
   }
 
-  const workers = Math.min(4, queue.length);
+  const workers = Math.min(HISTORY_CONCURRENCY, queue.length);
   await Promise.all(Array.from({ length: workers }, () => worker()));
   return histories;
 }
