@@ -8,7 +8,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <Box display="flex" flexDirection="column" flex="1">
       <Box as="header" borderBottomWidth="1px" borderColor="border">
-        <Flex mx="auto" w="full" maxW="6xl" align="center" justify="space-between" gap="4" px="6" py="5">
+        <Flex mx="auto" w="full" maxW="6xl" align="center" justify="space-between" gap="4" px={{ base: "4", sm: "6" }} py={{ base: "3", sm: "5" }}>
           <Wordmark />
           <Flex as="nav" aria-label="Social" align="center" gap="1.5" flexShrink={0}>
             <SocialLink href={X_URL} label="X">
@@ -20,7 +20,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Flex>
         </Flex>
       </Box>
-      <Box as="main" display="flex" flexDirection="column" flex="1" mx="auto" w="full" maxW="6xl" px="6" py="10">
+      <Box as="main" display="flex" flexDirection="column" flex="1" mx="auto" w="full" maxW="6xl" px={{ base: "4", sm: "6" }} py={{ base: "6", sm: "10" }}>
         {children}
       </Box>
     </Box>

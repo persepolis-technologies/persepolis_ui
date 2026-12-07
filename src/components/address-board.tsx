@@ -27,9 +27,9 @@ export function AddressBoard({ address }: { address: string }) {
     : [];
 
   return (
-    <Box mt="8">
+    <Box mt={{ base: "8", sm: "10" }}>
       <BlocksPanel blocks={found} />
-      <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap="8" mt={found.length ? "16" : "0"}>
+      <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap={{ base: "5", sm: "8" }} mt={found.length ? { base: "8", sm: "10" } : "0"}>
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
         <Stat label="Miners" value={String(live.length)} loading={!ready} />
         <Stat
@@ -50,25 +50,25 @@ export function AddressBoard({ address }: { address: string }) {
         </Text>
       ) : null}
       {!ready ? (
-        <Box mt="8">
+        <Box mt={{ base: "8", sm: "10" }}>
           {[0, 1, 2].map((row) => (
             <Skeleton key={row} h="8" mt="3" rounded="md" />
           ))}
         </Box>
       ) : null}
       {ready && owned.length === 0 ? (
-        <Text mt="6" fontSize="sm" color="fg.muted">
+        <Text mt={{ base: "8", sm: "10" }} fontSize="sm" color="fg.muted">
           No miners for this address.
         </Text>
       ) : null}
       {owned.length > 0 ? (
-        <Box mt="16">
+        <Box mt={{ base: "8", sm: "10" }}>
           <HashrateChart points={series} loading={!historyLoaded} compact />
           {live.length > 0 ? (
             <MinerTable miners={live.slice().sort(byHashrate)} />
           ) : null}
           {inactive.length > 0 ? (
-            <Box mt="16">
+            <Box mt={{ base: "8", sm: "10" }}>
               <Text fontSize="sm">Inactive miners</Text>
               <Text mt="1" fontSize="sm" color="fg.muted" maxW="40rem">
                 Not seen in the last 3 minutes. They may be off or disconnected.
@@ -97,7 +97,7 @@ function byLastSeen(a: Miner, b: Miner): number {
 
 function MinerTable({ miners, tight = false }: { miners: Miner[]; tight?: boolean }) {
   return (
-    <Box as="table" w="full" mt={tight ? "4" : "16"} fontSize="sm" css={{ borderCollapse: "collapse" }}>
+    <Box as="table" w="full" mt={tight ? "4" : { base: "8", sm: "10" }} fontSize="sm" css={{ borderCollapse: "collapse" }}>
       <Box as="thead">
         <Box as="tr" color="fg.muted" textAlign="left">
           <Box as="th" fontWeight="normal" py="2" pr="4">

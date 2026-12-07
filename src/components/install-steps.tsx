@@ -9,7 +9,7 @@ const STEPS = [
 
 export function InstallSteps() {
   return (
-    <Box as="section" mt="10" aria-labelledby="install-heading">
+    <Box as="section" mt={{ base: "8", sm: "10" }} aria-labelledby="install-heading">
       <Text id="install-heading" as="h2" fontFamily="heading" fontSize={{ base: "xl", sm: "2xl" }}>
         Install on your Umbrel
       </Text>
