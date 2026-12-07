@@ -25,10 +25,10 @@ export function CopyStoreLink() {
       gap="3"
       px="3"
       py="2"
-      bg="#e7dfd2"
+      bg="#f7f4ee"
       color="fg"
       borderWidth="1px"
-      borderColor="#d5cbbd"
+      borderColor="#e6dfd4"
       rounded="md"
       fontFamily="mono"
       fontSize="sm"
@@ -43,7 +43,7 @@ export function CopyStoreLink() {
         px="2.5"
         py="1"
         borderWidth="1px"
-        borderColor="#c9bead"
+        borderColor="#ddd4c6"
         bg="transparent"
         color="fg"
         rounded="sm"
@@ -51,7 +51,7 @@ export function CopyStoreLink() {
         fontSize="xs"
         lineHeight="1.4"
         cursor="pointer"
-        _hover={{ bg: "#ddd3c4" }}
+        _hover={{ bg: "#efeae2" }}
       >
         <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
       </chakra.button>

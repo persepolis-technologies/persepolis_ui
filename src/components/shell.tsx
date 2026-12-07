@@ -1,7 +1,7 @@
 import NextLink from "next/link";
 import { Box, Flex } from "@chakra-ui/react";
 
-const X_URL = "https://x.com/DaddyZoolander/status/2129917052735414644";
+const X_URL = "https://x.com/DaddyZoolander";
 const GITHUB_URL = "https://github.com/persepolis-technologies";
 
 export function Shell({ children }: { children: React.ReactNode }) {
