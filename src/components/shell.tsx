@@ -17,7 +17,7 @@ export function Shell({
         display="flex"
         flexDirection="column"
         flex={footerBelowFold ? undefined : "1"}
-        minH={footerBelowFold ? "100dvh" : undefined}
+        minH={footerBelowFold ? "100svh" : undefined}
       >
         <Box as="header" borderBottomWidth="1px" borderColor="border">
           <Box mx="auto" w="full" maxW="6xl" px="6" py="5">

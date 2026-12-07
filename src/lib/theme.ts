@@ -2,11 +2,8 @@ import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
 
 const config = defineConfig({
   globalCss: {
-    html: {
-      height: "100%",
-    },
     body: {
-      minHeight: "100%",
+      minHeight: "100svh",
       display: "flex",
       flexDirection: "column",
       bg: "bg",
