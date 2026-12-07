@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Box } from "@chakra-ui/react";
+import { InstallSteps } from "@/components/install-steps";
 import { PoolBoard } from "@/components/pool-board";
 import { SearchForm } from "@/components/search-form";
 import { Shell } from "@/components/shell";
@@ -20,6 +21,7 @@ export default function Home() {
         miners from anywhere.
       </Box>
       <SearchForm />
+      <InstallSteps />
       <PoolBoard />
     </Shell>
   );
