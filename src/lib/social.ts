@@ -76,7 +76,7 @@ function poolFigures(pool: PoolSnapshot, bestDifficulty: bigint): SocialFigures 
   ];
   if (best) stats.push({ value: best, label: "Best difficulty" });
   return {
-    eyebrow: "",
+    eyebrow: "Public Pool",
     address: null,
     value: rate.value,
     unit: rate.unit,
@@ -116,7 +116,7 @@ function addressFigures(stats: AddressSnapshot): SocialFigures {
 
 function unavailablePool(): SocialFigures {
   return {
-    eyebrow: "",
+    eyebrow: "Public Pool",
     address: null,
     value: "—",
     unit: "",

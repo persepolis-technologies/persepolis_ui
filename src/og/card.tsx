@@ -77,7 +77,7 @@ function card(figures: SocialFigures, mark: string) {
               <div style={{ marginTop: 6 }}>.SPACE</div>
             </div>
           </div>
-          {figures.address ? <div style={{ fontSize: 22, color: MUTED }}>{figures.eyebrow}</div> : null}
+          {figures.eyebrow ? <div style={{ fontSize: 22, color: MUTED }}>{figures.eyebrow}</div> : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           {figures.address ? (
