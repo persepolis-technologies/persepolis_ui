@@ -13,7 +13,7 @@ export function PoolSummary() {
   const rate = pool ? formatRateParts(pool.totalHashrateHs) : null;
 
   return (
-    <Box mt="auto" pt="10" borderTopWidth="1px" borderColor="border">
+    <Box mt="auto" pt="10">
       <Flex
         flexDirection={{ base: "column", md: "row" }}
         alignItems={{ base: "stretch", md: "flex-end" }}
