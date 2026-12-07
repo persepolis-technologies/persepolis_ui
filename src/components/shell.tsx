@@ -72,11 +72,7 @@ function SocialLink({
 }) {
   return (
     <Box
-      as="a"
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
+      asChild
       display="inline-flex"
       alignItems="center"
       justifyContent="center"
@@ -85,7 +81,9 @@ function SocialLink({
       color="fg.muted"
       _hover={{ color: "fg" }}
     >
-      {children}
+      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+        {children}
+      </a>
     </Box>
   );
 }
