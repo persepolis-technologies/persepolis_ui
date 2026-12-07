@@ -2,32 +2,41 @@ import type { HashratePoint } from "@/lib/canister";
 
 const TH = 1_000_000_000_000n;
 const PH = 1_000_000_000_000_000n;
+const EH = 1_000_000_000_000_000_000n;
 
-export type RateUnit = "TH/s" | "PH/s";
+export type RateUnit = "TH/s" | "PH/s" | "EH/s";
+
+const RATE_SCALES: { scale: bigint; unit: RateUnit }[] = [
+  { scale: EH, unit: "EH/s" },
+  { scale: PH, unit: "PH/s" },
+  { scale: TH, unit: "TH/s" },
+];
+
+export function formatRateParts(
+  hashrateHs: bigint,
+  locale?: string,
+): { value: string; unit: RateUnit } {
+  const picked = pickScale(hashrateHs, RATE_SCALES);
+  const parts = splitHundredths(picked.hundredths);
+  return {
+    value: `${parts.whole.toLocaleString(locale)}.${parts.fraction}`,
+    unit: picked.unit,
+  };
+}
 
 export function formatRate(hashrateHs: bigint): string {
-  if (hashrateHs >= PH) {
-    return `${formatScaled(hashrateHs, PH)} PH/s`;
-  }
-  return `${formatScaled(hashrateHs, TH)} TH/s`;
+  const { value, unit } = formatRateParts(hashrateHs);
+  return `${value} ${unit}`;
 }
 
 export function chartUnit(maxHashrateHs: bigint): RateUnit {
-  return maxHashrateHs >= PH ? "PH/s" : "TH/s";
+  return formatRateParts(maxHashrateHs).unit;
 }
 
 export function toChartValue(hashrateHs: bigint, unit: RateUnit): number {
-  const scale = unit === "PH/s" ? PH : TH;
-  const whole = hashrateHs / (scale / 1000n);
-  return Number(whole) / 1000;
-}
-
-function formatScaled(hashrateHs: bigint, scale: bigint): string {
+  const scale = RATE_SCALES.find((item) => item.unit === unit)?.scale ?? TH;
   const milli = hashrateHs / (scale / 1000n);
-  return (Number(milli) / 1000).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return Number(milli) / 1000;
 }
 
 export function formatCount(value: bigint): string {
@@ -35,6 +44,7 @@ export function formatCount(value: bigint): string {
 }
 
 const DIFFICULTY_UNITS = [
+  { scale: 1_000_000_000_000_000_000n, suffix: "E" },
   { scale: 1_000_000_000_000_000n, suffix: "P" },
   { scale: 1_000_000_000_000n, suffix: "T" },
   { scale: 1_000_000_000n, suffix: "G" },
@@ -42,15 +52,11 @@ const DIFFICULTY_UNITS = [
   { scale: 1_000n, suffix: "K" },
 ] as const;
 
-export function formatDifficulty(value: bigint): string {
-  for (const unit of DIFFICULTY_UNITS) {
-    if (value < unit.scale) continue;
-    const hundredths = (value * 100n) / unit.scale;
-    const whole = hundredths / 100n;
-    const fraction = (hundredths % 100n).toString().padStart(2, "0");
-    return `${whole.toLocaleString()}.${fraction}${unit.suffix}`;
-  }
-  return value.toLocaleString();
+export function formatDifficulty(value: bigint, locale?: string): string {
+  const picked = pickScale(value, DIFFICULTY_UNITS);
+  if (picked.hundredths < 100n) return value.toLocaleString(locale);
+  const parts = splitHundredths(picked.hundredths);
+  return `${parts.whole.toLocaleString(locale)}.${parts.fraction}${picked.suffix}`;
 }
 
 export function formatWhen(ns: bigint): string {
@@ -75,8 +81,36 @@ export function formatAgo(ns: bigint): string {
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.max(1, Math.floor(hours / 24))}d ago`;
+}
+
+function pickScale<T extends { scale: bigint }>(
+  value: bigint,
+  units: readonly T[],
+): T & { hundredths: bigint } {
+  let chosen = units[units.length - 1];
+  let hundredths = roundDiv(value * 100n, chosen.scale);
+  for (const unit of units) {
+    const rounded = roundDiv(value * 100n, unit.scale);
+    if (rounded >= 100n) {
+      chosen = unit;
+      hundredths = rounded;
+      break;
+    }
+  }
+  return { ...chosen, hundredths };
+}
+
+function splitHundredths(hundredths: bigint): { whole: bigint; fraction: string } {
+  return {
+    whole: hundredths / 100n,
+    fraction: (hundredths % 100n).toString().padStart(2, "0"),
+  };
+}
+
+function roundDiv(numerator: bigint, denominator: bigint): bigint {
+  return (numerator + denominator / 2n) / denominator;
 }
 
 export type ChartPoint = {

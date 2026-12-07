@@ -129,7 +129,7 @@ function ChartPlot({
   const end = points[points.length - 1].at;
   const span = Math.max(end - start, 1);
 
-  const axisSize = compact ? 7 : 9;
+  const axisText = compact ? { style: { fontSize: "11px" } } : { fontSize: 9 };
   const pad = { top: 12, right: compact ? 8 : 12, bottom: compact ? 22 : 28, left: compact ? 78 : 92 };
   const innerWidth = WIDTH - pad.left - pad.right;
   const innerHeight = HEIGHT - pad.top - pad.bottom;
@@ -190,7 +190,7 @@ function ChartPlot({
               textAnchor="end"
               fill="currentColor"
               opacity="0.55"
-              fontSize={axisSize}
+              {...axisText}
             >
               {formatAxis(value, unit)}
             </text>
@@ -221,7 +221,7 @@ function ChartPlot({
           <circle cx={active.x} cy={active.y} r="4" fill="#9a4e24" />
         </g>
       ) : null}
-      <text x={pad.left} y={HEIGHT - 6} fill="currentColor" opacity="0.55" fontSize={axisSize}>
+      <text x={pad.left} y={HEIGHT - 6} fill="currentColor" opacity="0.55" {...axisText}>
         {compact ? formatClock(start) : formatWhen(BigInt(start) * 1_000_000n)}
       </text>
       <text
@@ -230,7 +230,7 @@ function ChartPlot({
         textAnchor="end"
         fill="currentColor"
         opacity="0.55"
-        fontSize={axisSize}
+        {...axisText}
       >
         {compact ? formatClock(end) : formatWhen(BigInt(end) * 1_000_000n)}
       </text>

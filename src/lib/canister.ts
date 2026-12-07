@@ -164,6 +164,20 @@ function toBlock(block: RawBlock): FoundBlock {
   };
 }
 
+export async function fetchPoolStats(): Promise<PoolSnapshot> {
+  return getActor().poolStats();
+}
+
+export async function fetchPoolShare(): Promise<{ pool: PoolSnapshot; bestDifficulty: bigint }> {
+  const queries = getActor();
+  const [pool, miners] = await Promise.all([queries.poolStats(), queries.getMiners()]);
+  let bestDifficulty = 0n;
+  for (const miner of miners) {
+    if (miner.bestDifficulty > bestDifficulty) bestDifficulty = miner.bestDifficulty;
+  }
+  return { pool, bestDifficulty };
+}
+
 export async function fetchPool(): Promise<{
   pool: PoolSnapshot;
   miners: Miner[];
