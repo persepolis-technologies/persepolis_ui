@@ -14,7 +14,7 @@ export function InstallSteps() {
         Install on your Umbrel
       </Text>
       <Text mt="2" maxW="36rem" fontSize="sm" color="fg.muted">
-        No signup or login. Your Public Pool miners then show up on this page.
+        No signup or login. Search your Bitcoin address to see your miners.
       </Text>
       <Grid
         as="ol"

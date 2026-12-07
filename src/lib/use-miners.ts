@@ -15,7 +15,7 @@ const POLL_MS = 3_000;
 const HISTORY_MS = 60_000;
 const HISTORY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function useMiners() {
+export function useMiners({ history = true }: { history?: boolean } = {}) {
   const [pool, setPool] = useState<PoolSnapshot | null>(null);
   const [miners, setMiners] = useState<Miner[]>([]);
   const [blocks, setBlocks] = useState<FoundBlock[]>([]);
@@ -60,6 +60,7 @@ export function useMiners() {
   const minerIds = miners.map((miner) => minerKey(miner)).join("\n");
 
   useEffect(() => {
+    if (!history) return;
     let ignore = false;
     let pending = false;
 
@@ -84,7 +85,7 @@ export function useMiners() {
       ignore = true;
       window.clearInterval(timer);
     };
-  }, [minerIds]);
+  }, [history, minerIds]);
 
   return { pool, miners, blocks, error, ready, histories, historyReady };
 }

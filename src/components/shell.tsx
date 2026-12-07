@@ -4,16 +4,29 @@ import { Box, Flex } from "@chakra-ui/react";
 const X_URL = "https://x.com/DaddyZoolander";
 const GITHUB_URL = "https://github.com/persepolis-technologies";
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({
+  children,
+  footerBelowFold = false,
+}: {
+  children: React.ReactNode;
+  footerBelowFold?: boolean;
+}) {
   return (
     <Box display="flex" flexDirection="column" flex="1">
-      <Box as="header" borderBottomWidth="1px" borderColor="border">
-        <Box mx="auto" w="full" maxW="6xl" px="6" py="5">
-          <Wordmark size="header" />
+      <Box
+        display="flex"
+        flexDirection="column"
+        flex={footerBelowFold ? undefined : "1"}
+        minH={footerBelowFold ? "100dvh" : undefined}
+      >
+        <Box as="header" borderBottomWidth="1px" borderColor="border">
+          <Box mx="auto" w="full" maxW="6xl" px="6" py="5">
+            <Wordmark size="header" />
+          </Box>
         </Box>
-      </Box>
-      <Box as="main" flex="1" mx="auto" w="full" maxW="6xl" px="6" py="10">
-        {children}
+        <Box as="main" display="flex" flexDirection="column" flex="1" mx="auto" w="full" maxW="6xl" px="6" py="10">
+          {children}
+        </Box>
       </Box>
       <Box as="footer" borderTopWidth="1px" borderColor="border">
         <Flex mx="auto" w="full" maxW="6xl" align="center" justify="space-between" gap="4" px="6" py="5">

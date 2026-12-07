@@ -109,7 +109,7 @@ function addressFigures(stats: AddressSnapshot): SocialFigures {
     unit: rate.unit,
     caption: "Hashrate",
     stats: statsRow,
-    title: `${stats.btcAddress} · Persepolis`,
+    title: `${rate.value} ${rate.unit} · ${stats.btcAddress}`,
     description,
   };
 }
