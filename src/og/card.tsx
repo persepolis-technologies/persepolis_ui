@@ -31,14 +31,12 @@ export function renderSocialImage(figures: SocialFigures) {
   );
 }
 
-const RAIL_WIDTH = 280;
 // Link previews paint a title bar over the bottom of the image.
-// Content stays in the top, center, and right; this band stays empty.
+// The figure and the stats sit together above that band.
 const LINK_BAR = 168;
 
 function card(figures: SocialFigures, mark: string) {
-  const hasStats = figures.stats.length > 0;
-  const lines = figures.address ? addressLines(figures.address, hasStats ? 42 : 62) : [];
+  const lines = figures.address ? addressLines(figures.address, 48) : [];
   const addressSize = addressFontSize(lines);
   const figureSize = figureFontSize(figures.value);
   return (
@@ -59,7 +57,7 @@ function card(figures: SocialFigures, mark: string) {
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          padding: "44px 64px 28px",
+          padding: "40px 64px 0",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -88,65 +86,54 @@ function card(figures: SocialFigures, mark: string) {
           style={{
             display: "flex",
             flex: 1,
-            alignItems: "center",
-            justifyContent: "space-between",
+            flexDirection: "column",
+            justifyContent: "center",
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", width: hasStats ? 720 : 1040 }}>
-            {figures.address ? (
-              <div style={{ display: "flex", flexDirection: "column", marginBottom: 22 }}>
-                {lines.map((line, index) => (
-                  <div
-                    key={`${index}-${line}`}
-                    style={{
-                      fontFamily: "IBM Plex Mono",
-                      fontSize: addressSize,
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {line}
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            <div style={{ display: "flex", alignItems: "flex-end" }}>
-              <div style={{ fontSize: figureSize, fontWeight: 700, letterSpacing: -2, lineHeight: 0.9 }}>
-                {figures.value}
-              </div>
-              {figures.unit ? (
-                <div style={{ marginLeft: 16, marginBottom: 8, fontSize: 34 }}>{figures.unit}</div>
-              ) : null}
+          {figures.address ? (
+            <div style={{ display: "flex", flexDirection: "column", marginBottom: 22 }}>
+              {lines.map((line, index) => (
+                <div
+                  key={`${index}-${line}`}
+                  style={{
+                    fontFamily: "IBM Plex Mono",
+                    fontSize: addressSize,
+                    lineHeight: 1.35,
+                  }}
+                >
+                  {line}
+                </div>
+              ))}
             </div>
-            <div style={{ marginTop: 14, fontSize: 22, color: MUTED }}>{figures.caption}</div>
-            {hasStats ? null : (
-              <div style={{ marginTop: 28, fontSize: 22, color: MUTED }}>Live figures unavailable</div>
-            )}
+          ) : null}
+          <div style={{ display: "flex", alignItems: "flex-end" }}>
+            <div style={{ fontSize: figureSize, fontWeight: 700, letterSpacing: -2, lineHeight: 0.9 }}>
+              {figures.value}
+            </div>
+            {figures.unit ? (
+              <div style={{ marginLeft: 16, marginBottom: 8, fontSize: 34 }}>{figures.unit}</div>
+            ) : null}
           </div>
-          {hasStats ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-end",
-                width: RAIL_WIDTH,
-              }}
-            >
+          <div style={{ marginTop: 16, fontSize: 22, color: MUTED }}>{figures.caption}</div>
+          {figures.stats.length > 0 ? (
+            <div style={{ display: "flex", alignItems: "baseline", marginTop: 44 }}>
               {figures.stats.map((stat, index) => (
                 <div
                   key={stat.label}
                   style={{
                     display: "flex",
-                    flexDirection: "column",
-                    alignItems: "flex-end",
-                    marginTop: index === 0 ? 0 : 28,
+                    alignItems: "baseline",
+                    marginLeft: index === 0 ? 0 : 56,
                   }}
                 >
-                  <div style={{ fontSize: 36, fontWeight: 700, lineHeight: 1 }}>{stat.value}</div>
-                  <div style={{ marginTop: 6, fontSize: 18, color: MUTED }}>{stat.label}</div>
+                  <div style={{ fontSize: 30, fontWeight: 700 }}>{stat.value}</div>
+                  <div style={{ marginLeft: 10, fontSize: 20, color: MUTED }}>{stat.label}</div>
                 </div>
               ))}
             </div>
-          ) : null}
+          ) : (
+            <div style={{ marginTop: 36, fontSize: 22, color: MUTED }}>Live figures unavailable</div>
+          )}
         </div>
       </div>
       <div style={{ display: "flex", height: LINK_BAR }} />
@@ -168,7 +155,7 @@ function addressLines(address: string, perLine: number): string[] {
 function addressFontSize(lines: string[]): number {
   const longest = lines.reduce((max, line) => Math.max(max, line.length), 0);
   if (lines.length > 2) return 22;
-  if (lines.length > 1 || longest > 36) return 24;
+  if (lines.length > 1 || longest > 48) return 24;
   return 28;
 }
 
