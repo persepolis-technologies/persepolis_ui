@@ -4,6 +4,7 @@ import { InstallSteps } from "@/components/install-steps";
 import { PoolSummary } from "@/components/pool-summary";
 import { SearchForm } from "@/components/search-form";
 import { Shell } from "@/components/shell";
+import { TopAddresses } from "@/components/top-addresses";
 import { loadPoolFigures, socialMetadata } from "@/lib/social";
 
 export const revalidate = 60;
@@ -22,6 +23,7 @@ export default function Home() {
       </Box>
       <PoolSummary />
       <SearchForm />
+      <TopAddresses />
       <InstallSteps />
     </Shell>
   );
