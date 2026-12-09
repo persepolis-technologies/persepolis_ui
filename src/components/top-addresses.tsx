@@ -8,7 +8,6 @@ import { formatDifficulty, formatRate } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
 const LIMIT = 5;
-const TAIL = 6;
 
 type RankedAddress = {
   address: string;
@@ -37,56 +36,39 @@ export function TopAddresses() {
       <Box as="ul" m="0" mt="1" p="0" css={{ listStyle: "none" }}>
         {rows.map((row) => (
           <Box as="li" key={row.address} maxW="100%">
-            <Flex
-              asChild
-              align="baseline"
-              gap="4"
-              py="2"
-              w={{ base: "full", sm: "fit-content" }}
-              maxW="100%"
-              color="fg"
-              textDecoration="none"
-              _hover={{ color: "accent" }}
-            >
-              <NextLink href={addressHref(row.address)} title={row.address}>
-                <AddressText address={row.address} />
-                <VisuallyHidden>{row.address}</VisuallyHidden>
-                <Text as="span" flexShrink={0} fontFamily="mono" fontSize="sm" color="fg.muted">
-                  {mining ? formatRate(row.hashrateHs) : formatDifficulty(row.bestDifficulty)}
-                </Text>
-              </NextLink>
+            <Flex align="baseline" gap="4" py="2" w={{ base: "full", sm: "fit-content" }} maxW="100%">
+              <Flex
+                asChild
+                minW="0"
+                align="baseline"
+                color="fg"
+                textDecoration="none"
+                _hover={{ color: "accent" }}
+              >
+                <NextLink href={addressHref(row.address)} title={row.address}>
+                  <Box
+                    as="span"
+                    aria-hidden="true"
+                    minW="0"
+                    overflow="hidden"
+                    textOverflow="ellipsis"
+                    whiteSpace="nowrap"
+                    fontFamily="mono"
+                    fontSize="sm"
+                  >
+                    {row.address}
+                  </Box>
+                  <VisuallyHidden>{row.address}</VisuallyHidden>
+                </NextLink>
+              </Flex>
+              <Text as="span" flexShrink={0} fontFamily="mono" fontSize="sm" color="fg.muted">
+                {mining ? formatRate(row.hashrateHs) : formatDifficulty(row.bestDifficulty)}
+              </Text>
             </Flex>
           </Box>
         ))}
       </Box>
     </Box>
-  );
-}
-
-function AddressText({ address }: { address: string }) {
-  const tailCount = address.length > 18 ? TAIL : 0;
-  const head = address.slice(0, address.length - tailCount);
-  const tail = address.slice(address.length - tailCount);
-
-  return (
-    <Flex
-      as="span"
-      aria-hidden="true"
-      flex={{ base: "1", sm: "0 1 auto" }}
-      minW="0"
-      align="baseline"
-      fontFamily="mono"
-      fontSize="sm"
-    >
-      <Box as="span" minW="0" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
-        {head}
-      </Box>
-      {tail ? (
-        <Box as="span" flexShrink={0}>
-          {tail}
-        </Box>
-      ) : null}
-    </Flex>
   );
 }
 
