@@ -20,6 +20,7 @@ export const idlFactory = ({ IDL }: { IDL: Record<string, any> }) => {
     userAgent: IDL.Opt(IDL.Text),
     lastSeen: IDL.Int,
     paused: IDL.Bool,
+    deviceCount: IDL.Nat,
   });
   const BlockView = IDL.Record({
     btcAddress: IDL.Text,

@@ -22,6 +22,7 @@ export type Miner = {
   firstSeen: bigint;
   lastSeen: bigint;
   userAgent: string | null;
+  deviceCount: bigint;
 };
 
 export type IntentStatus = "pending" | "ok" | "failed" | "expired";
@@ -82,6 +83,7 @@ type RawMiner = {
   firstSeen: bigint;
   lastSeen: bigint;
   userAgent: Opt<string>;
+  deviceCount?: bigint;
 };
 
 type RawIntent = {
@@ -180,6 +182,7 @@ function toMiner(miner: RawMiner): Miner {
     firstSeen: miner.firstSeen,
     lastSeen: miner.lastSeen,
     userAgent: text(miner.userAgent),
+    deviceCount: miner.deviceCount && miner.deviceCount > 0n ? miner.deviceCount : 1n,
   };
 }
 

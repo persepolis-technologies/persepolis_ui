@@ -27,6 +27,7 @@ export function AddressBoard({ address }: { address: string }) {
   const live = owned.filter((miner) => isMining(miner));
   const inactive = owned.filter((miner) => !isMining(miner));
   const hashrate = live.reduce((sum, miner) => sum + miner.hashrateHs, 0n);
+  const liveDevices = live.reduce((sum, miner) => sum + miner.deviceCount, 0n);
   const best = owned.reduce(
     (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
     0n,
@@ -72,7 +73,7 @@ export function AddressBoard({ address }: { address: string }) {
       <BlocksPanel blocks={found} />
       <Grid templateColumns={{ base: "1fr 1fr", lg: "repeat(4, 1fr)" }} gap={{ base: "5", sm: "8" }} mt={found.length ? { base: "8", sm: "10" } : "0"}>
         <Stat label="Hashrate" value={formatRate(hashrate)} loading={!ready} />
-        <Stat label="Miners" value={String(live.length)} loading={!ready} />
+        <Stat label="Miners" value={liveDevices.toString()} loading={!ready} />
         <Stat
           label="Best difficulty"
           value={owned.length ? formatDifficulty(best) : "—"}
@@ -305,6 +306,11 @@ function MinerRow({
           <Box as="span" whiteSpace="nowrap">
             {miner.name}
           </Box>
+          {miner.deviceCount > 1n ? (
+            <Text as="span" color="fg.muted" whiteSpace="nowrap">
+              {miner.deviceCount.toString()} miners
+            </Text>
+          ) : null}
           {!quiet ? (
             <Box as="span" display="inline-flex" flexShrink={0} color="fg.muted" aria-hidden="true">
               {locked ? <LockIcon /> : <UnlockIcon />}

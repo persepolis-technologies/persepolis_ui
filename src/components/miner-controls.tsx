@@ -110,6 +110,8 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
 
   const pending = intent?.status === "pending";
   const canReboot = Boolean(identity && paired) && !busy && !pending;
+  const many = miner.deviceCount > 1n;
+  const rebootLabel = many ? "Reboot all" : "Reboot";
   const status = rebootStatus({
     busy,
     error,
@@ -150,6 +152,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
         </Flex>
         <Text mt="1" fontSize="sm" color="fg.muted">
           {miner.paused ? "Paused" : quiet ? "Inactive" : "Mining"}
+          {many ? ` · ${miner.deviceCount.toString()} miners` : ""}
         </Text>
       </DialogHeader>
       <DialogCloseTrigger
@@ -187,7 +190,11 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
           </Box>
           {confirming ? (
             <Box mt="3">
-              <Text fontSize="sm">Reboot {miner.name}?</Text>
+              <Text fontSize="sm">
+                {many
+                  ? `Reboot all ${miner.deviceCount.toString()} miners named ${miner.name}?`
+                  : `Reboot ${miner.name}?`}
+              </Text>
               <Flex mt="3" gap="2">
                 <chakra.button
                   type="button"
@@ -230,7 +237,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
                   _disabled={{ opacity: 0.55, cursor: "default" }}
                 >
                   <RebootIcon />
-                  Reboot
+                  {rebootLabel}
                 </chakra.button>
               </Flex>
             </Box>
@@ -260,7 +267,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
               _disabled={{ cursor: "default", opacity: 0.55 }}
             >
               <RebootIcon />
-              Reboot
+              {rebootLabel}
             </chakra.button>
           )}
         </Box>
