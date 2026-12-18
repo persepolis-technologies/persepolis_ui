@@ -196,7 +196,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
             {intent.reason}
           </Text>
         ) : null}
-        <Box mt="5" pt="5" borderTopWidth="1px" borderColor="border">
+        <Box mt="5">
           {confirming ? (
             <Box>
               <Text fontSize="sm">
