@@ -142,6 +142,7 @@ export const idlFactory = ({ IDL }: { IDL: Record<string, any> }) => {
     sessionId: IDL.Opt(IDL.Text),
     sessionStartedAt: IDL.Opt(IDL.Int),
     userAgent: IDL.Opt(IDL.Text),
+    deviceCount: IDL.Opt(IDL.Nat),
   });
   const ReportProblem = IDL.Variant({
     addressTooLong: IDL.Null,

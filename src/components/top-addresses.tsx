@@ -15,7 +15,9 @@ type AddressRow = {
 export function TopAddresses() {
   const { pool, miners, error, ready } = useMiners();
   const rows = ready ? groupAddresses(miners) : [];
-  const hashing = pool?.activeMinerCount ?? BigInt(miners.filter((miner) => isMining(miner)).length);
+  const hashing = pool?.activeMinerCount ?? miners
+    .filter((miner) => isMining(miner))
+    .reduce((sum, miner) => sum + miner.deviceCount, 0n);
   const best = miners.reduce(
     (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
     0n,
