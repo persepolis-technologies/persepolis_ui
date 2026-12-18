@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Box,
   DialogBackdrop,
@@ -18,21 +18,18 @@ import {
 } from "@chakra-ui/react";
 import { StatusDot } from "@/components/status-dot";
 import { useAuth } from "@/lib/auth";
-import {
-  enqueueReboot,
-  fetchCanControl,
-  fetchIntent,
-  isMining,
-  type IntentView,
-  type Miner,
-} from "@/lib/canister";
+import { enqueueReboot, isMining, type IntentView, type Miner } from "@/lib/canister";
 import { formatAgo, formatDifficulty, formatRate } from "@/lib/hashrate";
 
 export function MinerControls({
   miner,
+  intent,
+  onIntent,
   onClose,
 }: {
   miner: Miner | null;
+  intent: IntentView | null;
+  onIntent: (intent: IntentView) => void;
   onClose: () => void;
 }) {
   return (
@@ -56,7 +53,14 @@ export function MinerControls({
             rounded="lg"
             boxShadow="none"
           >
-            {miner ? <MinerControlsBody miner={miner} /> : null}
+            {miner ? (
+              <MinerControlsBody
+                key={`${miner.btcAddress}:${miner.name}`}
+                miner={miner}
+                intent={intent}
+                onIntent={onIntent}
+              />
+            ) : null}
           </DialogContent>
         </DialogPositioner>
       </Portal>
@@ -64,51 +68,24 @@ export function MinerControls({
   );
 }
 
-function MinerControlsBody({ miner }: { miner: Miner }) {
+function MinerControlsBody({
+  miner,
+  intent,
+  onIntent,
+}: {
+  miner: Miner;
+  intent: IntentView | null;
+  onIntent: (intent: IntentView) => void;
+}) {
   const quiet = !isMining(miner);
   const { identity } = useAuth();
-  const [paired, setPaired] = useState(false);
-  const [intent, setIntent] = useState<IntentView | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setConfirming(false);
-    setError(null);
-    if (!identity) {
-      setPaired(false);
-      setIntent(null);
-      return;
-    }
-    const signedIn = identity;
-    let ignore = false;
-    const target = { btcAddress: miner.btcAddress, name: miner.name };
-    async function load() {
-      try {
-        const allowed = await fetchCanControl(signedIn, target);
-        if (ignore) return;
-        setPaired(allowed);
-        if (!allowed) {
-          setIntent(null);
-          return;
-        }
-        const current = await fetchIntent(signedIn, target);
-        if (!ignore) setIntent(current);
-      } catch {
-        if (!ignore) setPaired(false);
-      }
-    }
-    void load();
-    const timer = window.setInterval(() => void load(), 3000);
-    return () => {
-      ignore = true;
-      window.clearInterval(timer);
-    };
-  }, [identity, miner.btcAddress, miner.name]);
+  const paired = Boolean(identity);
 
   const pending = busy || intent?.status === "pending";
-  const canReboot = Boolean(identity && paired) && !busy && intent?.status !== "pending";
+  const canReboot = paired && !busy && intent?.status !== "pending";
   const many = miner.deviceCount > 1n;
   const rebootLabel = many ? "Reboot all" : "Reboot";
   const status = rebootStatus({
@@ -118,14 +95,14 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
     paired,
     intent,
   });
-  const showLast = Boolean(identity && paired && intent && !error);
+  const showLast = Boolean(paired && intent && !error);
 
   async function reboot() {
     if (!identity || !paired || busy || pending) return;
     setBusy(true);
     setError(null);
     try {
-      setIntent(await enqueueReboot(identity, miner));
+      onIntent(await enqueueReboot(identity, miner));
       setConfirming(false);
     } catch (caught) {
       const reason = caught instanceof Error ? caught.message : "rejected";
@@ -182,11 +159,11 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
           <Fact label="Best difficulty" value={formatDifficulty(miner.bestDifficulty)} />
           <Fact label="Seen" value={formatAgo(miner.lastSeen)} />
           {showLast && intent ? <Fact label="Last reboot" value={formatAgo(intent.createdAt)} /> : null}
-          {identity && paired && !error ? (
+          {paired && !error ? (
             <Fact label="Status" value={status} tone={intent?.status === "failed" ? "accent" : undefined} />
           ) : null}
         </Box>
-        {identity && paired && !error ? null : (
+        {paired && !error ? null : (
           <Text mt="4" fontSize="sm" color={error ? "accent" : "fg.muted"} role={error ? "alert" : undefined}>
             {status}
           </Text>

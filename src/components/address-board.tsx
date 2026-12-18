@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, Flex, Grid, Skeleton, Text, VisuallyHidden } from "@chakra-ui/react";
 import { BlocksPanel } from "@/components/blocks-panel";
 import { HashrateChart } from "@/components/hashrate-chart";
@@ -14,6 +14,7 @@ import {
   isMining,
   minerKey,
   resolveAddress,
+  type IntentView,
   type Miner,
 } from "@/lib/canister";
 import { formatAgo, formatDifficulty, formatRate, sumHistories } from "@/lib/hashrate";
@@ -40,11 +41,17 @@ export function AddressBoard({ address }: { address: string }) {
   const liveKey = live.map(minerKey).sort().join("|");
   const [controllable, setControllable] = useState<Set<string>>(new Set());
   const [rebooting, setRebooting] = useState<Set<string>>(new Set());
+  const [intents, setIntents] = useState<Record<string, IntentView | null>>({});
+  const intentsRef = useRef(intents);
+  const reloadControls = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!identity || live.length === 0) {
       setControllable(new Set());
       setRebooting(new Set());
+      setIntents({});
+      intentsRef.current = {};
+      reloadControls.current = () => {};
       return;
     }
     const signedIn = identity;
@@ -52,31 +59,56 @@ export function AddressBoard({ address }: { address: string }) {
     let ignore = false;
     async function load() {
       const next = new Set<string>();
-      const pending = new Set<string>();
+      const nextIntents: Record<string, IntentView | null> = {};
       await Promise.all(
         targets.map(async (miner) => {
           try {
             if (!(await fetchCanControl(signedIn, miner))) return;
-            next.add(minerKey(miner));
+            const key = minerKey(miner);
             const intent = await fetchIntent(signedIn, miner);
-            if (intent?.status === "pending") pending.add(minerKey(miner));
+            next.add(key);
+            nextIntents[key] = intent;
           } catch {
             // The live canister may not expose pairing yet. Leave the row closed.
           }
         }),
       );
-      if (!ignore) {
-        setControllable(next);
-        setRebooting(pending);
+      if (ignore) return;
+      const merged: Record<string, IntentView | null> = {};
+      const pending = new Set<string>();
+      for (const key of next) {
+        const intent = fresherIntent(intentsRef.current[key], nextIntents[key] ?? null);
+        merged[key] = intent;
+        if (intent?.status === "pending") pending.add(key);
       }
+      intentsRef.current = merged;
+      setControllable(next);
+      setIntents(merged);
+      setRebooting(pending);
     }
+    reloadControls.current = () => {
+      void load();
+    };
     void load();
     const timer = window.setInterval(() => void load(), 3000);
     return () => {
       ignore = true;
+      reloadControls.current = () => {};
       window.clearInterval(timer);
     };
   }, [identity, liveKey]);
+
+  function rememberIntent(key: string, intent: IntentView) {
+    const next = fresherIntent(intentsRef.current[key], intent) ?? intent;
+    intentsRef.current = { ...intentsRef.current, [key]: next };
+    setIntents(intentsRef.current);
+    setRebooting((current) => {
+      const pending = new Set(current);
+      if (next.status === "pending") pending.add(key);
+      else pending.delete(key);
+      return pending;
+    });
+  }
 
   return (
     <Box mt={{ base: "8", sm: "10" }}>
@@ -127,6 +159,9 @@ export function AddressBoard({ address }: { address: string }) {
               interactive
               controllable={controllable}
               rebooting={rebooting}
+              intents={intents}
+              onIntent={rememberIntent}
+              onOpen={() => reloadControls.current()}
               spaced={controllable.size === 0}
             />
           ) : null}
@@ -176,12 +211,23 @@ function byLastSeen(a: Miner, b: Miner): number {
   return a.lastSeen === b.lastSeen ? a.name.localeCompare(b.name) : a.lastSeen > b.lastSeen ? -1 : 1;
 }
 
+function fresherIntent(current: IntentView | null | undefined, incoming: IntentView | null): IntentView | null {
+  if (!current) return incoming;
+  if (!incoming) return current.status === "pending" ? current : incoming;
+  if (incoming.id !== current.id) return incoming.id > current.id ? incoming : current;
+  if (current.status !== "pending" && incoming.status === "pending") return current;
+  return incoming;
+}
+
 function MinerTable({
   miners,
   tight = false,
   interactive = false,
   controllable,
   rebooting,
+  intents,
+  onIntent,
+  onOpen,
   spaced = false,
 }: {
   miners: Miner[];
@@ -189,6 +235,9 @@ function MinerTable({
   interactive?: boolean;
   controllable?: Set<string>;
   rebooting?: Set<string>;
+  intents?: Record<string, IntentView | null>;
+  onIntent?: (key: string, intent: IntentView) => void;
+  onOpen?: () => void;
   spaced?: boolean;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -236,14 +285,26 @@ function MinerTable({
               rebooting={rebooting?.has(minerKey(miner)) ?? false}
               onOpen={
                 interactive && controllable?.has(minerKey(miner))
-                  ? () => setOpenKey(minerKey(miner))
+                  ? () => {
+                      setOpenKey(minerKey(miner));
+                      onOpen?.();
+                    }
                   : undefined
               }
             />
           ))}
         </Box>
       </Box>
-      {interactive ? <MinerControls miner={selected} onClose={() => setOpenKey(null)} /> : null}
+      {interactive ? (
+        <MinerControls
+          miner={selected}
+          intent={selected ? (intents?.[minerKey(selected)] ?? null) : null}
+          onIntent={(intent) => {
+            if (openKey) onIntent?.(openKey, intent);
+          }}
+          onClose={() => setOpenKey(null)}
+        />
+      ) : null}
     </>
   );
 }
