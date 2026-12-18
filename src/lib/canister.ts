@@ -1,8 +1,8 @@
-import { Actor, HttpAgent } from "@icp-sdk/core/agent";
+import { Actor, HttpAgent, type Identity } from "@icp-sdk/core/agent";
 import { idlFactory } from "@/lib/idl";
 
 export const CANISTER_ID = "ruzk3-viaaa-aaaae-qku6a-cai";
-const IC_HOST = "https://icp-api.io";
+export const IC_HOST = "https://icp-api.io";
 const QUERY_TIMEOUT_MS = 8_000;
 
 const fetchWithTimeout: typeof fetch = (input, init) => {
@@ -14,6 +14,7 @@ const fetchWithTimeout: typeof fetch = (input, init) => {
 export type Miner = {
   btcAddress: string;
   name: string;
+  owner: string;
   hashrateHs: bigint;
   bestDifficulty: bigint;
   active: boolean;
@@ -21,6 +22,16 @@ export type Miner = {
   firstSeen: bigint;
   lastSeen: bigint;
   userAgent: string | null;
+};
+
+export type IntentStatus = "pending" | "ok" | "failed" | "expired";
+
+export type IntentView = {
+  id: bigint;
+  btcAddress: string;
+  name: string;
+  status: IntentStatus;
+  reason: string | null;
 };
 
 export function isMining(miner: Pick<Miner, "active" | "paused">): boolean {
@@ -63,6 +74,7 @@ type Opt<T> = [] | [T];
 type RawMiner = {
   btcAddress: string;
   name: string;
+  owner: { toText: () => string };
   hashrateHs: bigint;
   bestDifficulty: bigint;
   active: boolean;
@@ -70,6 +82,13 @@ type RawMiner = {
   firstSeen: bigint;
   lastSeen: bigint;
   userAgent: Opt<string>;
+};
+
+type RawIntent = {
+  id: bigint;
+  btcAddress: string;
+  name: string;
+  status: Record<string, unknown>;
 };
 
 type RawPool = {
@@ -115,6 +134,15 @@ type PersepolisQueries = {
   ) => Promise<Opt<RawPoint[]>>;
 };
 
+type PersepolisControl = PersepolisQueries & {
+  canControl: (btcAddress: string, name: string) => Promise<boolean>;
+  enqueueReboot: (
+    btcAddress: string,
+    name: string,
+  ) => Promise<{ ok: RawIntent } | { err: Record<string, unknown> }>;
+  getIntent: (btcAddress: string, name: string) => Promise<Opt<RawIntent>>;
+};
+
 let actor: PersepolisQueries | null = null;
 
 function getActor(): PersepolisQueries {
@@ -144,6 +172,7 @@ function toMiner(miner: RawMiner): Miner {
   return {
     btcAddress: miner.btcAddress,
     name: miner.name,
+    owner: miner.owner.toText(),
     hashrateHs: miner.hashrateHs,
     bestDifficulty: miner.bestDifficulty,
     active: miner.active,
@@ -152,6 +181,65 @@ function toMiner(miner: RawMiner): Miner {
     lastSeen: miner.lastSeen,
     userAgent: text(miner.userAgent),
   };
+}
+
+function intentStatus(status: Record<string, unknown>): Pick<IntentView, "status" | "reason"> {
+  if ("pending" in status) return { status: "pending", reason: null };
+  if ("ok" in status) return { status: "ok", reason: null };
+  if ("expired" in status) return { status: "expired", reason: null };
+  if ("failed" in status) return { status: "failed", reason: String(status.failed ?? "") };
+  return { status: "failed", reason: "Unknown reboot status." };
+}
+
+function toIntent(intent: RawIntent): IntentView {
+  return {
+    id: intent.id,
+    btcAddress: intent.btcAddress,
+    name: intent.name,
+    ...intentStatus(intent.status),
+  };
+}
+
+let controlCache: { principal: string; actor: PersepolisControl } | null = null;
+
+async function controlActor(identity: Identity): Promise<PersepolisControl> {
+  const principal = identity.getPrincipal().toText();
+  if (controlCache?.principal === principal) return controlCache.actor;
+  const agent = await HttpAgent.create({
+    host: IC_HOST,
+    identity,
+  });
+  const actor = Actor.createActor(idlFactory, {
+    agent,
+    canisterId: CANISTER_ID,
+  }) as PersepolisControl;
+  controlCache = { principal, actor };
+  return actor;
+}
+
+export async function fetchCanControl(
+  identity: Identity,
+  miner: Pick<Miner, "btcAddress" | "name">,
+): Promise<boolean> {
+  return (await controlActor(identity)).canControl(miner.btcAddress, miner.name);
+}
+
+export async function fetchIntent(
+  identity: Identity,
+  miner: Pick<Miner, "btcAddress" | "name">,
+): Promise<IntentView | null> {
+  const result = await (await controlActor(identity)).getIntent(miner.btcAddress, miner.name);
+  return result[0] ? toIntent(result[0]) : null;
+}
+
+export async function enqueueReboot(
+  identity: Identity,
+  miner: Pick<Miner, "btcAddress" | "name">,
+): Promise<IntentView> {
+  const result = await (await controlActor(identity)).enqueueReboot(miner.btcAddress, miner.name);
+  if ("ok" in result) return toIntent(result.ok);
+  const reason = Object.keys(result.err)[0] ?? "rejected";
+  throw new Error(reason);
 }
 
 function toBlock(block: RawBlock): FoundBlock {

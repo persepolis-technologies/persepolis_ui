@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Box, Flex, Input, Spinner, VisuallyHidden, chakra } from "@chakra-ui/react";
+import { Box, Flex, Input, Spinner, VisuallyHidden } from "@chakra-ui/react";
 
 function addressPath(address: string): string {
   return `/address/${encodeURIComponent(address)}`;
@@ -44,64 +44,61 @@ export function SearchForm({ initial = "" }: { initial?: string }) {
       as="form"
       onSubmit={onSubmit}
       mt="6"
-      h="12"
-      align="stretch"
-      overflow="hidden"
-      borderWidth="1px"
-      borderColor="border"
-      bg="white"
-      rounded="lg"
-      _focusWithin={{ borderColor: "accent" }}
+      position="relative"
+      align="center"
     >
       <VisuallyHidden>
         <label htmlFor="btc-address">Bitcoin address</label>
       </VisuallyHidden>
+      <Box
+        position="absolute"
+        left="3"
+        zIndex="1"
+        display="inline-flex"
+        color="fg.muted"
+        pointerEvents="none"
+        aria-hidden="true"
+      >
+        {pending ? <Spinner size="xs" color="fg.muted" /> : <SearchIcon />}
+      </Box>
       <Input
         id="btc-address"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Bitcoin address"
+        placeholder="Bitcoin address (e.g. bc1q7j7…)"
         maxLength={128}
         autoComplete="off"
         spellCheck={false}
-        flex="1"
-        minW="0"
-        h="full"
-        borderWidth="0"
-        bg="transparent"
-        px="4"
+        disabled={pending}
+        w="full"
+        h="10"
+        pl="9"
+        pr="4"
+        borderWidth="1px"
+        borderColor="border"
+        bg="white"
+        color="fg"
         fontFamily="mono"
         fontSize="sm"
-        rounded="none"
-        _focus={{ outline: "none", boxShadow: "none" }}
+        rounded="lg"
+        _placeholder={{ color: "fg.muted" }}
+        _focus={{ outline: "none", boxShadow: "none", borderColor: "accent" }}
+        _disabled={{ opacity: 0.7, cursor: "default" }}
       />
-      <chakra.button
-        type="submit"
-        aria-label="Search"
-        disabled={pending}
-        flexShrink="0"
-        w="12"
-        h="full"
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-        bg="fg"
-        color="bg"
-        cursor="pointer"
-        _hover={{ opacity: 0.9 }}
-        _disabled={{ cursor: "default", opacity: 0.7 }}
-      >
-        {pending ? <Spinner size="sm" color="bg" /> : <SearchIcon />}
-      </chakra.button>
+      <VisuallyHidden>
+        <button type="submit" disabled={pending}>
+          Search
+        </button>
+      </VisuallyHidden>
     </Flex>
   );
 }
 
 function SearchIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M16 16.5 20.5 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M16 16.5 20.5 21" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }

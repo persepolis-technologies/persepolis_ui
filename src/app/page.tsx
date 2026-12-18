@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Box } from "@chakra-ui/react";
-import { InstallSteps } from "@/components/install-steps";
-import { PoolSummary } from "@/components/pool-summary";
+import { FindUs } from "@/components/find-us";
+import { SetupSteps } from "@/components/setup-steps";
 import { SearchForm } from "@/components/search-form";
 import { Shell } from "@/components/shell";
 import { TopAddresses } from "@/components/top-addresses";
@@ -21,10 +21,10 @@ export default function Home() {
         <br />
         miners from anywhere.
       </Box>
-      <PoolSummary />
       <SearchForm />
       <TopAddresses />
-      <InstallSteps />
+      <SetupSteps />
+      <FindUs />
     </Shell>
   );
 }

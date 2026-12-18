@@ -1,102 +1,138 @@
 "use client";
 
 import NextLink from "next/link";
-import { Box, Flex, Skeleton, Text, VisuallyHidden } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import { addressHref } from "@/components/search-form";
 import { isMining, type Miner } from "@/lib/canister";
 import { formatDifficulty, formatRate } from "@/lib/hashrate";
 import { useMiners } from "@/lib/use-miners";
 
-const LIMIT = 5;
-
-type RankedAddress = {
+type AddressRow = {
   address: string;
   hashrateHs: bigint;
-  bestDifficulty: bigint;
 };
 
 export function TopAddresses() {
-  const { miners, ready } = useMiners();
-  if (!ready) return <AddressSkeleton />;
-
-  const ranked = rankAddresses(miners);
-  const mining = ranked.some((row) => row.hashrateHs > 0n);
-  const rows = ranked
-    .filter((row) => (mining ? row.hashrateHs > 0n : row.bestDifficulty > 0n))
-    .slice(0, LIMIT);
-  if (rows.length === 0) return null;
-
-  const label = mining ? "Mining now" : "Best difficulty";
+  const { pool, miners, error, ready } = useMiners();
+  const rows = ready ? groupAddresses(miners) : [];
+  const hashing = pool?.activeMinerCount ?? BigInt(miners.filter((miner) => isMining(miner)).length);
+  const best = miners.reduce(
+    (max, miner) => (miner.bestDifficulty > max ? miner.bestDifficulty : max),
+    0n,
+  );
 
   return (
-    <Box as="section" mt="8" aria-labelledby="pool-addresses">
-      <Text id="pool-addresses" as="h2" m="0" fontSize="sm" fontWeight="normal" color="fg.muted">
-        {label}
+    <Box
+      as="section"
+      mt={{ base: "8", sm: "10" }}
+      aria-labelledby="miners-heading"
+      px={{ base: "4", sm: "5" }}
+      py={{ base: "4", sm: "5" }}
+      borderWidth="1px"
+      borderColor="#e6dfd4"
+      bg="#f7f4ee"
+      rounded="lg"
+      maxW="100%"
+    >
+      <Text id="miners-heading" as="h2" fontFamily="heading" fontSize={{ base: "xl", sm: "2xl" }}>
+        Miners
       </Text>
-      <Box as="ul" m="0" mt="1" p="0" css={{ listStyle: "none" }}>
-        {rows.map((row) => (
-          <Box as="li" key={row.address} maxW="100%">
-            <Flex align="baseline" gap="4" py="2" w={{ base: "full", sm: "fit-content" }} maxW="100%">
-              <Flex
-                asChild
-                minW="0"
-                align="baseline"
-                color="fg"
-                textDecoration="none"
-                _hover={{ color: "accent" }}
-              >
-                <NextLink href={addressHref(row.address)} title={row.address}>
-                  <Box
-                    as="span"
-                    aria-hidden="true"
-                    minW="0"
-                    overflow="hidden"
-                    textOverflow="ellipsis"
-                    whiteSpace="nowrap"
-                    fontFamily="mono"
-                    fontSize="sm"
-                  >
-                    {row.address}
-                  </Box>
-                  <VisuallyHidden>{row.address}</VisuallyHidden>
-                </NextLink>
-              </Flex>
-              <Text as="span" flexShrink={0} fontFamily="mono" fontSize="sm" color="fg.muted">
-                {mining ? formatRate(row.hashrateHs) : formatDifficulty(row.bestDifficulty)}
-              </Text>
-            </Flex>
-          </Box>
-        ))}
-      </Box>
+      {!ready ? (
+        <Box mt="4" aria-busy="true" aria-label="Loading miners">
+          <Flex gap="5" wrap="wrap">
+            <Box h="5" w="7.5rem" rounded="md" bg="#efeae2" />
+            <Box h="5" w="8.5rem" rounded="md" bg="#efeae2" />
+          </Flex>
+          <Box mt="4" h="10" rounded="lg" bg="#efeae2" />
+        </Box>
+      ) : (
+        <Flex mt="3" gap={{ base: "3", sm: "6" }} wrap="wrap" align="baseline">
+          <PoolStat value={hashing.toString()} label={hashing === 1n ? "Miner hashing" : "Miners hashing"} />
+          {best > 0n ? <PoolStat value={formatDifficulty(best)} label="Best difficulty" /> : null}
+        </Flex>
+      )}
+      {!ready ? null : error && rows.length === 0 ? (
+        <Text mt="4" fontSize="sm" color="accent" role="alert">
+          {error}
+        </Text>
+      ) : rows.length === 0 ? (
+        <Text mt="4" fontSize="sm" color="fg.muted">
+          No miners yet.
+        </Text>
+      ) : (
+        <Box as="ul" m="0" mt="4" p="0" display="flex" flexDirection="column" gap="2" css={{ listStyle: "none" }}>
+          {rows.map((row) => (
+            <AddressLink key={row.address} row={row} />
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }
 
-function AddressSkeleton() {
+function PoolStat({ value, label }: { value: string; label: string }) {
   return (
-    <Box mt="8" aria-busy="true" aria-label="Loading addresses">
-      <Skeleton h="4" w="5.5rem" rounded="md" />
-      <Skeleton mt="3" h="4" w="full" maxW="22rem" rounded="md" />
+    <Text fontSize="sm" color="fg.muted">
+      <Text as="span" fontFamily="mono" color="fg">
+        {value}
+      </Text>{" "}
+      {label}
+    </Text>
+  );
+}
+
+function AddressLink({ row }: { row: AddressRow }) {
+  const live = row.hashrateHs > 0n;
+  return (
+    <Box as="li" maxW="100%">
+      <Flex
+        asChild
+        align="center"
+        gap="3"
+        minH="10"
+        px="3"
+        borderWidth="1px"
+        borderColor="#e6dfd4"
+        bg="#f7f4ee"
+        rounded="lg"
+        color="fg"
+        textDecoration="none"
+        opacity={live ? 1 : 0.55}
+        _hover={{ bg: "#efeae2" }}
+      >
+        <NextLink href={addressHref(row.address)} title={row.address}>
+          <Text
+            as="span"
+            minW="0"
+            flex="1"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            whiteSpace="nowrap"
+            fontFamily="mono"
+            fontSize="sm"
+          >
+            {row.address}
+          </Text>
+          <Text as="span" flexShrink={0} fontFamily="mono" fontSize="sm" color="fg.muted">
+            {live ? formatRate(row.hashrateHs) : "—"}
+          </Text>
+        </NextLink>
+      </Flex>
     </Box>
   );
 }
 
-function rankAddresses(miners: Miner[]): RankedAddress[] {
-  const byAddress = new Map<string, RankedAddress>();
+function groupAddresses(miners: Miner[]): AddressRow[] {
+  const byAddress = new Map<string, bigint>();
   for (const miner of miners) {
     if (!miner.btcAddress) continue;
-    const row = byAddress.get(miner.btcAddress) ?? {
-      address: miner.btcAddress,
-      hashrateHs: 0n,
-      bestDifficulty: 0n,
-    };
-    if (isMining(miner)) row.hashrateHs += miner.hashrateHs;
-    if (miner.bestDifficulty > row.bestDifficulty) row.bestDifficulty = miner.bestDifficulty;
-    byAddress.set(miner.btcAddress, row);
+    const current = byAddress.get(miner.btcAddress) ?? 0n;
+    byAddress.set(miner.btcAddress, current + (isMining(miner) ? miner.hashrateHs : 0n));
   }
-  return [...byAddress.values()].sort((a, b) => {
-    if (a.hashrateHs !== b.hashrateHs) return a.hashrateHs > b.hashrateHs ? -1 : 1;
-    if (a.bestDifficulty !== b.bestDifficulty) return a.bestDifficulty > b.bestDifficulty ? -1 : 1;
-    return a.address.localeCompare(b.address);
-  });
+  return [...byAddress.entries()]
+    .map(([address, hashrateHs]) => ({ address, hashrateHs }))
+    .sort((a, b) => {
+      if (a.hashrateHs !== b.hashrateHs) return a.hashrateHs > b.hashrateHs ? -1 : 1;
+      return a.address.localeCompare(b.address);
+    });
 }

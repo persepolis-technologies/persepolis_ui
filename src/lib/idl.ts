@@ -40,10 +40,38 @@ export const idlFactory = ({ IDL }: { IDL: Record<string, any> }) => {
     activeMinerCount: IDL.Nat,
     paused: IDL.Bool,
   });
+  const IntentStatus = IDL.Variant({
+    expired: IDL.Null,
+    failed: IDL.Text,
+    ok: IDL.Null,
+    pending: IDL.Null,
+  });
+  const IntentView = IDL.Record({
+    btcAddress: IDL.Text,
+    createdAt: IDL.Int,
+    expiresAt: IDL.Int,
+    id: IDL.Nat,
+    name: IDL.Text,
+    requester: IDL.Principal,
+    status: IntentStatus,
+  });
+  const EnqueueError = IDL.Variant({
+    anonymous: IDL.Null,
+    busy: IDL.Null,
+    notController: IDL.Null,
+    unknownMiner: IDL.Null,
+  });
+  const EnqueueResult = IDL.Variant({
+    err: EnqueueError,
+    ok: IntentView,
+  });
 
   return IDL.Service({
     addressStats: IDL.Func([IDL.Text], [AddressStats], ["query"]),
+    canControl: IDL.Func([IDL.Text, IDL.Text], [IDL.Bool], ["query"]),
+    enqueueReboot: IDL.Func([IDL.Text, IDL.Text], [EnqueueResult], []),
     getBlocks: IDL.Func([], [IDL.Vec(BlockView)], ["query"]),
+    getIntent: IDL.Func([IDL.Text, IDL.Text], [IDL.Opt(IntentView)], ["query"]),
     getMiners: IDL.Func([], [IDL.Vec(MinerView)], ["query"]),
     hashrateHistory: IDL.Func(
       [IDL.Text, IDL.Text, IDL.Opt(IDL.Int)],
