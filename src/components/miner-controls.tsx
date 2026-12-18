@@ -150,10 +150,13 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
             {miner.name}
           </DialogTitle>
         </Flex>
-        <Text mt="1" fontSize="sm" color="fg.muted">
-          {miner.paused ? "Paused" : quiet ? "Inactive" : "Mining"}
-          {many ? ` · ${miner.deviceCount.toString()} miners` : ""}
-        </Text>
+        {miner.paused || quiet || many ? (
+          <Text mt="1" fontSize="sm" color="fg.muted">
+            {[miner.paused ? "Paused" : quiet ? "Inactive" : null, many ? `${miner.deviceCount.toString()} miners` : null]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        ) : null}
       </DialogHeader>
       <DialogCloseTrigger
         top="4"
