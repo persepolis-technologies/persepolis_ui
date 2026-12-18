@@ -31,6 +31,7 @@ export type IntentView = {
   id: bigint;
   btcAddress: string;
   name: string;
+  createdAt: bigint;
   status: IntentStatus;
   reason: string | null;
 };
@@ -90,6 +91,7 @@ type RawIntent = {
   id: bigint;
   btcAddress: string;
   name: string;
+  createdAt: bigint;
   status: Record<string, unknown>;
 };
 
@@ -199,6 +201,7 @@ function toIntent(intent: RawIntent): IntentView {
     id: intent.id,
     btcAddress: intent.btcAddress,
     name: intent.name,
+    createdAt: intent.createdAt,
     ...intentStatus(intent.status),
   };
 }

@@ -10,6 +10,7 @@ import { StatusDot } from "@/components/status-dot";
 import { useAuth } from "@/lib/auth";
 import {
   fetchCanControl,
+  fetchIntent,
   isMining,
   minerKey,
   resolveAddress,
@@ -38,10 +39,12 @@ export function AddressBoard({ address }: { address: string }) {
     : [];
   const liveKey = live.map(minerKey).sort().join("|");
   const [controllable, setControllable] = useState<Set<string>>(new Set());
+  const [rebooting, setRebooting] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!identity || live.length === 0) {
       setControllable(new Set());
+      setRebooting(new Set());
       return;
     }
     const signedIn = identity;
@@ -49,16 +52,23 @@ export function AddressBoard({ address }: { address: string }) {
     let ignore = false;
     async function load() {
       const next = new Set<string>();
+      const pending = new Set<string>();
       await Promise.all(
         targets.map(async (miner) => {
           try {
-            if (await fetchCanControl(signedIn, miner)) next.add(minerKey(miner));
+            if (!(await fetchCanControl(signedIn, miner))) return;
+            next.add(minerKey(miner));
+            const intent = await fetchIntent(signedIn, miner);
+            if (intent?.status === "pending") pending.add(minerKey(miner));
           } catch {
             // The live canister may not expose pairing yet. Leave the row closed.
           }
         }),
       );
-      if (!ignore) setControllable(next);
+      if (!ignore) {
+        setControllable(next);
+        setRebooting(pending);
+      }
     }
     void load();
     const timer = window.setInterval(() => void load(), 3000);
@@ -116,6 +126,7 @@ export function AddressBoard({ address }: { address: string }) {
               miners={live.slice().sort(byHashrate)}
               interactive
               controllable={controllable}
+              rebooting={rebooting}
               spaced={controllable.size === 0}
             />
           ) : null}
@@ -170,12 +181,14 @@ function MinerTable({
   tight = false,
   interactive = false,
   controllable,
+  rebooting,
   spaced = false,
 }: {
   miners: Miner[];
   tight?: boolean;
   interactive?: boolean;
   controllable?: Set<string>;
+  rebooting?: Set<string>;
   spaced?: boolean;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -220,6 +233,7 @@ function MinerTable({
               miner={miner}
               quiet={!interactive}
               locked={interactive && !controllable?.has(minerKey(miner))}
+              rebooting={rebooting?.has(minerKey(miner)) ?? false}
               onOpen={
                 interactive && controllable?.has(minerKey(miner))
                   ? () => setOpenKey(minerKey(miner))
@@ -238,11 +252,13 @@ function MinerRow({
   miner,
   quiet,
   locked = false,
+  rebooting = false,
   onOpen,
 }: {
   miner: Miner;
   quiet: boolean;
   locked?: boolean;
+  rebooting?: boolean;
   onOpen?: () => void;
 }) {
 
@@ -301,8 +317,8 @@ function MinerRow({
     >
       <Box as="td" py="2" pl="3" pr="4" verticalAlign="middle">
         <Flex as="span" align="center" gap="2" wrap="nowrap">
-          <StatusDot live={!quiet} />
-          <VisuallyHidden>{quiet ? "Inactive" : "Active"}</VisuallyHidden>
+          <StatusDot live={!quiet} pending={rebooting} />
+          <VisuallyHidden>{rebooting ? "Rebooting" : quiet ? "Inactive" : "Active"}</VisuallyHidden>
           <Box as="span" whiteSpace="nowrap">
             {miner.name}
           </Box>

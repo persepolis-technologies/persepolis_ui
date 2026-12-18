@@ -108,8 +108,8 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
     };
   }, [identity, miner.btcAddress, miner.name]);
 
-  const pending = intent?.status === "pending";
-  const canReboot = Boolean(identity && paired) && !busy && !pending;
+  const pending = busy || intent?.status === "pending";
+  const canReboot = Boolean(identity && paired) && !busy && intent?.status !== "pending";
   const many = miner.deviceCount > 1n;
   const rebootLabel = many ? "Reboot all" : "Reboot";
   const status = rebootStatus({
@@ -119,6 +119,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
     paired,
     intent,
   });
+  const showLast = Boolean(identity && paired && intent && !error);
 
   async function reboot() {
     if (!identity || !paired || busy || pending) return;
@@ -145,7 +146,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
     <>
       <DialogHeader px="5" pt="5" pb="0" pr="14">
         <Flex align="center" gap="2">
-          <StatusDot live={!quiet} />
+          <StatusDot live={!quiet} pending={pending} />
           <DialogTitle fontFamily="heading" fontSize="2xl" fontWeight="normal" lineHeight="1.2">
             {miner.name}
           </DialogTitle>
@@ -181,12 +182,40 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
         </Grid>
         <Box mt="6" pt="5" borderTopWidth="1px" borderColor="border">
           <Box minH="2.75rem">
-            <Text fontSize="xs" color="fg.muted">
-              Status
-            </Text>
-            <Text mt="1" fontSize="sm" color={error ? "accent" : "fg"} role={error ? "alert" : undefined}>
-              {status}
-            </Text>
+            {showLast && intent ? (
+              <Flex justify="space-between" align="baseline" gap="4">
+                <Box>
+                  <Text fontSize="xs" color="fg.muted">
+                    Last reboot
+                  </Text>
+                  <Text mt="1" fontFamily="mono" fontSize="sm">
+                    {formatAgo(intent.createdAt)}
+                  </Text>
+                </Box>
+                <Box textAlign="right">
+                  <Text fontSize="xs" color="fg.muted">
+                    Status
+                  </Text>
+                  <Text mt="1" fontSize="sm" color={intent.status === "failed" ? "accent" : "fg"}>
+                    {status}
+                  </Text>
+                </Box>
+              </Flex>
+            ) : (
+              <>
+                <Text fontSize="xs" color="fg.muted">
+                  Status
+                </Text>
+                <Text mt="1" fontSize="sm" color={error ? "accent" : "fg"} role={error ? "alert" : undefined}>
+                  {status}
+                </Text>
+              </>
+            )}
+            {intent?.status === "failed" && intent.reason && !error ? (
+              <Text mt="1" fontSize="sm" color="accent" role="alert">
+                {intent.reason}
+              </Text>
+            ) : null}
           </Box>
           {confirming ? (
             <Box mt="3">
@@ -325,12 +354,11 @@ function rebootStatus({
   intent: IntentView | null;
 }): string {
   if (error) return error;
-  if (busy) return "Requesting…";
+  if (busy) return "Pending";
   if (!identity) return "Log in and pair with the Persepolis app on your Umbrel to use controls.";
   if (!paired) return "Pair this login with the Persepolis app on your Umbrel to use controls.";
-  if (!intent) return "Ready";
-  if (intent.status === "pending") return "Reboot pending";
-  if (intent.status === "ok") return "Rebooted";
-  if (intent.status === "expired") return "Reboot expired";
-  return intent.reason ? `Reboot failed: ${intent.reason}` : "Reboot failed";
+  if (!intent || intent.status === "ok") return "Ready";
+  if (intent.status === "pending") return "Pending";
+  if (intent.status === "expired") return "Expired";
+  return "Failed";
 }

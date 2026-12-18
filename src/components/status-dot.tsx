@@ -1,6 +1,7 @@
 import { Box } from "@chakra-ui/react";
 
-export function StatusDot({ live }: { live: boolean }) {
+export function StatusDot({ live, pending = false }: { live: boolean; pending?: boolean }) {
+  const tone = pending ? "pending" : live ? "live" : "idle";
   return (
     <Box
       as="span"
@@ -8,9 +9,9 @@ export function StatusDot({ live }: { live: boolean }) {
       display="inline-block"
       boxSize="7px"
       rounded="full"
-      bg={live ? "#2ee56a" : "#ff4b3a"}
+      bg={tone === "pending" ? "#e08a1e" : tone === "live" ? "#2ee56a" : "#ff4b3a"}
       flexShrink="0"
-      className={live ? "status-live" : undefined}
+      className={tone === "live" ? "status-live" : tone === "pending" ? "status-pending" : undefined}
     />
   );
 }
