@@ -12,7 +12,6 @@ import {
   DialogRoot,
   DialogTitle,
   Flex,
-  Grid,
   Portal,
   Text,
   chakra,
@@ -144,7 +143,7 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
 
   return (
     <>
-      <DialogHeader px="5" pt="5" pb="0" pr="14">
+      <DialogHeader px="5" pt="5" pb="0" pr="14" display="block">
         <Flex align="center" gap="2">
           <StatusDot live={!quiet} pending={pending} />
           <DialogTitle fontFamily="heading" fontSize="2xl" fontWeight="normal" lineHeight="1.2">
@@ -175,50 +174,28 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
         <CloseIcon />
       </DialogCloseTrigger>
       <DialogBody px="5" pt="5" pb="5">
-        <Grid templateColumns="1fr 1fr" gap="4">
+        <Box>
           <Fact label="Hashrate" value={quiet ? "—" : formatRate(miner.hashrateHs)} />
           <Fact label="Best difficulty" value={formatDifficulty(miner.bestDifficulty)} />
           <Fact label="Seen" value={formatAgo(miner.lastSeen)} />
-        </Grid>
-        <Box mt="6" pt="5" borderTopWidth="1px" borderColor="border">
-          <Box minH="2.75rem">
-            {showLast && intent ? (
-              <Flex justify="space-between" align="baseline" gap="4">
-                <Box>
-                  <Text fontSize="xs" color="fg.muted">
-                    Last reboot
-                  </Text>
-                  <Text mt="1" fontFamily="mono" fontSize="sm">
-                    {formatAgo(intent.createdAt)}
-                  </Text>
-                </Box>
-                <Box textAlign="right">
-                  <Text fontSize="xs" color="fg.muted">
-                    Status
-                  </Text>
-                  <Text mt="1" fontSize="sm" color={intent.status === "failed" ? "accent" : "fg"}>
-                    {status}
-                  </Text>
-                </Box>
-              </Flex>
-            ) : (
-              <>
-                <Text fontSize="xs" color="fg.muted">
-                  Status
-                </Text>
-                <Text mt="1" fontSize="sm" color={error ? "accent" : "fg"} role={error ? "alert" : undefined}>
-                  {status}
-                </Text>
-              </>
-            )}
-            {intent?.status === "failed" && intent.reason && !error ? (
-              <Text mt="1" fontSize="sm" color="accent" role="alert">
-                {intent.reason}
-              </Text>
-            ) : null}
-          </Box>
+          {showLast && intent ? <Fact label="Last reboot" value={formatAgo(intent.createdAt)} /> : null}
+          {identity && paired && !error ? (
+            <Fact label="Status" value={status} tone={intent?.status === "failed" ? "accent" : undefined} />
+          ) : null}
+        </Box>
+        {identity && paired && !error ? null : (
+          <Text mt="4" fontSize="sm" color={error ? "accent" : "fg.muted"} role={error ? "alert" : undefined}>
+            {status}
+          </Text>
+        )}
+        {intent?.status === "failed" && intent.reason && !error ? (
+          <Text mt="2" fontSize="sm" color="accent" role="alert">
+            {intent.reason}
+          </Text>
+        ) : null}
+        <Box mt="5" pt="5" borderTopWidth="1px" borderColor="border">
           {confirming ? (
-            <Box mt="3">
+            <Box>
               <Text fontSize="sm">
                 {many
                   ? `Reboot all ${miner.deviceCount.toString()} miners named ${miner.name}?`
@@ -273,7 +250,6 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
           ) : (
             <chakra.button
               type="button"
-              mt="3"
               w="full"
               display="inline-flex"
               alignItems="center"
@@ -305,16 +281,24 @@ function MinerControlsBody({ miner }: { miner: Miner }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <Box>
-      <Text fontSize="xs" color="fg.muted">
+    <Flex
+      justify="space-between"
+      align="baseline"
+      gap="4"
+      py="2.5"
+      borderTopWidth="1px"
+      borderColor="border"
+      _first={{ borderTopWidth: 0, pt: 0 }}
+    >
+      <Text fontSize="sm" color="fg.muted">
         {label}
       </Text>
-      <Text mt="1" fontFamily="mono" fontSize="sm">
+      <Text fontFamily="mono" fontSize="sm" color={tone ?? "fg"} textAlign="right">
         {value}
       </Text>
-    </Box>
+    </Flex>
   );
 }
 
